@@ -48,6 +48,7 @@ g:simpleclipboard_osc52_terminator	simpleclipboard.txt	/*g:simpleclipboard_osc52
 g:simpleclipboard_osc52_truncate	simpleclipboard.txt	/*g:simpleclipboard_osc52_truncate*
 g:simpleclipboard_osc52_tty	simpleclipboard.txt	/*g:simpleclipboard_osc52_tty*
 g:simpleclipboard_paste_command	simpleclipboard.txt	/*g:simpleclipboard_paste_command*
+g:simpleclipboard_paste_max_bytes	simpleclipboard.txt	/*g:simpleclipboard_paste_max_bytes*
 g:simpleclipboard_paste_timeout_ms	simpleclipboard.txt	/*g:simpleclipboard_paste_timeout_ms*
 g:simpleclipboard_port	simpleclipboard.txt	/*g:simpleclipboard_port*
 g:simpleclipboard_token	simpleclipboard.txt	/*g:simpleclipboard_token*

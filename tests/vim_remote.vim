@@ -356,6 +356,7 @@ endfunction
 " are whatever this suite puts in s:fake_bin.  setsid is looked up while the
 " real $PATH is still in place, because one case below needs it by name.
 let s:setsid = executable('setsid') ? exepath('setsid') : ''
+let s:python = exepath('python3')
 let $PATH = s:fake_bin
 if s:had_wayland
   unlet $WAYLAND_DISPLAY
@@ -373,6 +374,7 @@ endif
 let s:saved_plus = ['', 'v']
 let s:saved_star = ['', 'v']
 if has('clipboard_working')
+  let g:simpleclipboard_paste_max_bytes = 4
   let s:saved_plus = [getreg('+'), getregtype('+')]
   let s:saved_star = [getreg('*'), getregtype('*')]
   call setreg('+', "register text\n")
@@ -401,6 +403,7 @@ if has('clipboard_working')
   " rather than pass with the whole section unrun.
   call assert_equal('', getreg('+'), 'could not empty the "+ register')
   call assert_equal('', getreg('*'), 'could not empty the "* register')
+  unlet g:simpleclipboard_paste_max_bytes
 endif
 " A +clipboard Vim whose register is empty still consults it first, and a
 " final failure says so; every other Vim reports the program failure alone.
@@ -426,6 +429,57 @@ let s:big = s:PasteAndWait()
 call assert_equal(v:true, s:big[0])
 call assert_equal(200000, strlen(s:big[1]))
 
+" An external program's budget counts bytes, not characters. Exact limit is
+" accepted; an extra byte is an error, never a successful truncated paste.
+let g:simpleclipboard_paste_max_bytes = 4
+let g:simpleclipboard_paste_command = ['/bin/sh', '-c', 'printf "Aé"']
+call assert_equal([v:true, 'Aé'], s:PasteAndWait(), 'one byte below')
+let g:simpleclipboard_paste_command = ['/bin/sh', '-c', 'printf "AéB"']
+call assert_equal([v:true, 'AéB'], s:PasteAndWait(), 'exactly the byte cap')
+let g:simpleclipboard_paste_command = ['/bin/sh', '-c', 'printf "AéBC"']
+let s:over = s:empty_register .. 'custom paste command exceeded the 4-byte paste limit'
+call assert_equal([v:false, s:over], s:PasteAndWait(), 'one byte over, exit zero')
+
+" Use a real producer and wait for the first RAW callback before releasing
+" the next write. Both chunks individually fit, and the first ends mid-UTF-8.
+let s:release = s:project .. '/paste-limit-release'
+let s:channel_log = s:project .. '/paste-limit-channel.log'
+let s:producer = 'import os, pathlib, sys, time; '
+      \ .. 'os.write(1, bytes.fromhex("41c3")); '
+      \ .. 'release = pathlib.Path(sys.argv[1]); deadline = time.monotonic() + 3'
+      \ .. "\nwhile not release.exists() and time.monotonic() < deadline: time.sleep(.005)"
+      \ .. "\nif not release.exists(): sys.exit(5)"
+      \ .. "\nos.write(1, bytes.fromhex(sys.argv[2]))"
+for [s:tail, s:expected] in [['a942', [v:true, 'AéB']], ['a94243', [v:false, s:over]]]
+  call delete(s:release)
+  call ch_logfile(s:channel_log, 'w')
+  let s:pastes = []
+  let g:simpleclipboard_paste_command = [s:python, '-c', s:producer, s:release, s:tail]
+  call simpleclipboard#PasteText(function('s:OnPaste'))
+  call assert_true(s:Wait('join(readfile(s:channel_log), "") =~# "Invoking channel callback"', 2000),
+        \ 'first output must have been dispatched before the next write')
+  call assert_equal([], s:pastes, 'first chunk is not the whole answer')
+  call writefile([], s:release)
+  call assert_true(s:Wait('!empty(s:pastes)', 2000), 'split output did not finish')
+  call assert_equal([s:expected], s:pastes, 'sum across raw chunks')
+  call ch_logfile('', '')
+endfor
+call delete(s:release)
+call delete(s:channel_log)
+
+" Over-budget terminates an otherwise long-lived program immediately, not
+" when the timeout fires. It must not consult another backend.
+call writefile(['#!/bin/sh', 'printf fallback'], s:fake_bin .. '/xclip')
+call setfperm(s:fake_bin .. '/xclip', 'rwx------')
+let g:simpleclipboard_paste_timeout_ms = 1200
+let g:simpleclipboard_paste_command = ['/bin/sh', '-c', 'printf "AéBC"; exec /bin/sleep 10']
+call assert_equal([v:false, s:over], s:PasteAndWait())
+sleep 50m
+call assert_equal([[v:false, s:over]], s:pastes, 'later exit/close cannot callback again')
+call delete(s:fake_bin .. '/xclip')
+unlet g:simpleclipboard_paste_max_bytes
+let g:simpleclipboard_paste_timeout_ms = 10000
+
 " A failing program is reported with its status; a program that cannot be
 " started counts as failed too.  Neither leaks partial output as success.
 let g:simpleclipboard_paste_command = ['/bin/sh', '-c', 'printf partial; exit 3']
@@ -445,6 +499,15 @@ let s:started = reltime()
 call assert_equal([v:false, s:empty_register .. 'custom paste command did not answer within 300 ms'],
       \ s:PasteAndWait())
 call assert_true(reltimefloat(reltime(s:started)) < 2.5, 'deadline was not enforced')
+
+" A program can handle the timeout's SIGTERM and exit successfully. That
+" exit races pipe close but its partial output must still be refused once.
+let g:simpleclipboard_paste_command = [s:python, '-c',
+      \ 'import os, signal, sys; signal.signal(signal.SIGTERM, lambda *_: sys.exit(0)); os.write(1, b"partial"); signal.pause()']
+let s:late_zero = [v:false, s:empty_register .. 'custom paste command did not answer within 300 ms']
+call assert_equal(s:late_zero, s:PasteAndWait(), 'timed out despite successful exit')
+sleep 550m
+call assert_equal([s:late_zero], s:pastes, 'successful late exit cannot publish or callback again')
 
 " The deadline used to be one job_stop(), which sends SIGTERM and is free to
 " be ignored: a program that ignores it never ran exit_cb or close_cb, so the

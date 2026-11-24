@@ -496,6 +496,14 @@ g:simpleclipboard_paste_timeout_ms
 	再过 500 ms 该 job 被彻底放弃并按超时失败处理。因此回调恰好一次的
 	保证不依赖粘贴程序是否响应信号，最坏情况比本选项多约 1 秒。
 
+					*g:simpleclipboard_paste_max_bytes*
+g:simpleclipboard_paste_max_bytes
+	默认：1048576（1 MiB）
+	|simpleclipboard#PasteText()| 接受单个外部粘贴程序输出的最大字节数；
+	必须为正数。UTF-8 字符与换行按字节计数。Vim 交付的输出块一旦超限，
+	立即停止该读取，只报告一次错误；不会返回截断文本或尝试其他程序。
+	不限制 Vim 的剪贴板寄存器或复制操作。
+
 					*g:simpleclipboard_disable_osc52*
 g:simpleclipboard_disable_osc52
 	默认：0
@@ -894,15 +902,16 @@ simpleclipboard#PasteText({Cb} [, {selection}])
 	没有任何途径能读到时交给 {Cb}(false, reason)。{selection} 为
 	'clipboard'（默认）或 'primary'。回调恰好调用一次；答案立即可得时
 	（"+/"* 寄存器非空、selection 不合法、完全没有后端）在函数返回前调用，
-	否则在粘贴程序退出后异步调用。文本原样交付：不写任何寄存器、不回显，
+	否则在粘贴程序结束或被拒绝后异步调用。文本原样交付：不写寄存器、不回显，
 	消息与文本的用途都由调用方决定。
 
 	读取顺序：本 Vim 有 |+clipboard| 且对应寄存器非空时直接返回寄存器；
 	否则依次运行 |g:simpleclipboard_paste_command|、pbpaste、wl-paste
-	（需要 $WAYLAND_DISPLAY）、xsel、xclip，取第一个以 0 退出的程序的标准
-	输出（大于管道缓冲的输出会完整收齐）。失败或超过
-	|g:simpleclipboard_paste_timeout_ms| 的程序换下一个（停止方式见该选项，
-	忽略 SIGTERM 的程序不会拖住回调）；全部失败时 reason
+	（需要 $WAYLAND_DISPLAY）、xsel、xclip。未超时并以 0 退出的程序的
+	标准输出，在 |g:simpleclipboard_paste_max_bytes| 内完整返回；超过字节
+	上限时停止读取并直接报错。其他失败（包括超过
+	|g:simpleclipboard_paste_timeout_ms|，即使之后以 0 退出）会换下一个
+	候选；全部失败时 reason
 	说明最后一个失败原因，有 +clipboard 时还会指出寄存器为空。既没有
 	+clipboard 也没有任何程序时，reason 列出需要的程序。
 

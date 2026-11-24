@@ -89,6 +89,7 @@ const OPTION_SPECS: list<dict<any>> = [
   {name: 'simpleclipboard_paste_command', kind: 'list', default: [],
     elements: 'argv', note: 'the configured command is ignored'},
   {name: 'simpleclipboard_paste_timeout_ms', kind: 'number', default: 10000, positive: true},
+  {name: 'simpleclipboard_paste_max_bytes', kind: 'number', default: 1048576, positive: true},
   {name: 'simpleclipboard_debounce_ms', kind: 'number', default: 50,
     nonpositive: 'disables debounce'},
   {name: 'simpleclipboard_container_host', kind: 'string', default: ''},
@@ -2125,8 +2126,8 @@ enddef
 
 # Output may still be delivered after exit_cb runs, and close_cb runs when the
 # output ends whether or not the process has been reaped, so the answer is
-# complete only once both have happened.  A stopped-by-deadline job reports a
-# non-zero status and takes the failure path like any other.
+# complete only once both have happened.  A stopped-by-deadline job is a
+# failure even if it catches the signal and exits with status zero.
 def FinishPaste(state: dict<any>): void
   if state.done || !state.closed || !state.exited
     return
@@ -2137,21 +2138,53 @@ def FinishPaste(state: dict<any>): void
     state.timer = -1
   endif
   var name: string = state.candidates[state.index].name
-  if state.status == 0
+  if state.status == 0 && !state.timed_out
     var text = join(state.chunks, '')
+    state.chunks = []
     Trace($'Paste route: {name} ({strlen(text)} bytes).')
     call(state.Cb, [true, text])
     return
   endif
+  state.chunks = []
   var detail = state.timed_out
     ? $'{name} did not answer within {PasteTimeoutMs()} ms'
     : $'{name} exited with status {state.status}'
   Trace(detail .. '.', 'WarningMsg')
   StartPasteCandidate(state.candidates, state.index + 1, state.Cb,
-    state.register, detail)
+    state.register, detail, state.max_bytes)
 enddef
 
-def OnPasteOutput(state: dict<any>, data: string): void
+def PasteFailure(reason: string, register: string): string
+  return register ==# '' ? reason : $'the "{register}" register is empty and {reason}'
+enddef
+
+def OnPasteOutput(state: dict<any>, ch: channel, data: string): void
+  if state.done || state.timed_out || empty(data)
+    return
+  endif
+  # RAW callbacks may split a UTF-8 character. Count byte lengths before
+  # retaining this chunk, then join the original pieces only on success.
+  var bytes = strlen(data)
+  if bytes > state.max_bytes - state.bytes
+    # Final before stopping: close/exit can race the failure, and no backend
+    # may turn this rejected selection into a successful (or truncated) one.
+    state.done = true
+    state.chunks = []
+    if state.timer >= 0
+      timer_stop(state.timer)
+      state.timer = -1
+    endif
+    if !state.exited
+      job_stop(ch_getjob(ch), 'kill')
+    endif
+    ch_close(ch)
+    var name: string = state.candidates[state.index].name
+    var detail = $'{name} exceeded the {state.max_bytes}-byte paste limit'
+    Trace(detail .. '.', 'WarningMsg')
+    call(state.Cb, [false, PasteFailure(detail, state.register)])
+    return
+  endif
+  state.bytes += bytes
   add(state.chunks, data)
 enddef
 
@@ -2184,7 +2217,9 @@ def OnPasteKilled(state: dict<any>, paste_job: job): void
     return
   endif
   job_stop(paste_job, 'kill')
-  state.timer = timer_start(PASTE_KILL_GRACE_MS, (_) => OnPasteAbandoned(state))
+  if !state.done
+    state.timer = timer_start(PASTE_KILL_GRACE_MS, (_) => OnPasteAbandoned(state))
+  endif
 enddef
 
 def OnPasteTimeout(state: dict<any>, paste_job: job): void
@@ -2193,8 +2228,11 @@ def OnPasteTimeout(state: dict<any>, paste_job: job): void
     return
   endif
   state.timed_out = true
+  state.chunks = []
   job_stop(paste_job)
-  state.timer = timer_start(PASTE_KILL_GRACE_MS, (_) => OnPasteKilled(state, paste_job))
+  if !state.done
+    state.timer = timer_start(PASTE_KILL_GRACE_MS, (_) => OnPasteKilled(state, paste_job))
+  endif
 enddef
 
 def OnPasteExited(state: dict<any>, status: number): void
@@ -2211,7 +2249,7 @@ def PasteJobStarted(state: dict<any>, argv: list<string>): bool
       out_io: 'pipe',
       out_mode: 'raw',
       err_io: 'null',
-      out_cb: (_, data) => OnPasteOutput(state, data),
+      out_cb: (channel, data) => OnPasteOutput(state, channel, data),
       close_cb: (_) => OnPasteClosed(state),
       exit_cb: (_, status) => OnPasteExited(state, status),
     })
@@ -2219,7 +2257,12 @@ def PasteJobStarted(state: dict<any>, argv: list<string>): bool
     Trace($'Could not start {argv[0]}: {v:exception}', 'WarningMsg')
     return false
   endtry
-  if job_status(paste_job) ==# 'fail'
+  var status = job_status(paste_job)
+  # job_status() can deliver a completion while the caller is starting it.
+  if state.done
+    return true
+  endif
+  if status ==# 'fail'
     Trace($'Could not start {argv[0]}.', 'WarningMsg')
     return false
   endif
@@ -2234,11 +2277,12 @@ enddef
 # that "the clipboard is empty" and "nothing could read the clipboard" stay
 # distinguishable in the message the caller shows.
 def StartPasteCandidate(candidates: list<dict<any>>, index: number,
-    Cb: func, register: string, previous_error: string): void
+    Cb: func, register: string, previous_error: string, max_bytes: number): void
   var current = index
   while current < len(candidates)
     var state: dict<any> = {candidates: candidates, index: current, Cb: Cb,
-      register: register, chunks: [], closed: false, exited: false,
+      register: register, chunks: [], bytes: 0, max_bytes: max_bytes,
+      closed: false, exited: false,
       status: -1, done: false, timer: -1, timed_out: false}
     if PasteJobStarted(state, candidates[current].argv)
       return
@@ -2259,7 +2303,7 @@ enddef
 # backend could read it.  {selection} is 'clipboard' (the default) or
 # 'primary'.  The callback runs exactly once - before PasteText() returns when
 # the answer is immediate (a filled "+ / "* register, an unusable selection, no
-# backend at all), otherwise from the paste program's exit - and receives the
+# backend at all), otherwise after the paste job finishes or is rejected - and receives the
 # text untouched: no register is written and nothing is echoed, so the caller
 # owns both the message and what the text becomes.  The daemon is never asked;
 # see |simpleclipboard-security|.
@@ -2299,7 +2343,8 @@ export def PasteText(Cb: func, selection: string = 'clipboard'): void
     endif
     return
   endif
-  StartPasteCandidate(candidates, 0, Cb, register, '')
+  StartPasteCandidate(candidates, 0, Cb, register, '',
+    NumberOption('simpleclipboard_paste_max_bytes'))
 enddef
 
 # -----------------------------------------------------------------------------

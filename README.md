@@ -261,6 +261,7 @@ any other option run `:SimpleCopyRefresh`.
 | `g:simpleclipboard_copy_timeout_ms` | `10000` | Maximum time to wait for one copy command to exit before killing it and trying the next backend or the newest queued copy. Must be positive. |
 | `g:simpleclipboard_paste_command` | `[]` | Custom clipboard-reading command as `list<string>` argv whose standard output is the clipboard text, for example `['wl-paste', '--no-newline']`. Used only by `simpleclipboard#PasteText()`, and only for the CLIPBOARD selection; the plugin itself defines no paste command. |
 | `g:simpleclipboard_paste_timeout_ms` | `10000` | How long `simpleclipboard#PasteText()` waits for one paste program before stopping it and trying the next. Must be positive. |
+| `g:simpleclipboard_paste_max_bytes` | `1048576` | Maximum output that `simpleclipboard#PasteText()` accepts from an external paste program, in bytes (including UTF-8 and newlines). Must be positive; it does not limit Vim clipboard registers or copy. |
 | `g:simpleclipboard_disable_osc52` | `0` | Disable the OSC52 fallback. |
 | `g:simpleclipboard_osc52_limit` | `75000` | Maximum UTF-8 payload bytes accepted by the OSC52 path. Must be a positive number; `0`, a negative number or a value that cannot be read as one blocks OSC52 entirely rather than falling back to the default. |
 | `g:simpleclipboard_osc52_truncate` | `0` | When `0`, reject oversized OSC52 payloads without data loss; when `1`, truncate to the configured limit on a character boundary. |
@@ -688,14 +689,16 @@ fall back to your own register handling when SimpleClipboard is absent.
   reason)` when nothing could read it. `selection` is `'clipboard'` (default)
   or `'primary'`. The callback runs exactly once — before the function returns
   when the answer is immediate (a filled `"+`/`"*` register, an unusable
-  selection, no backend at all), otherwise from the paste program's exit — and
-  receives the text untouched: no register is written, nothing is echoed. The
+  selection, no backend at all), otherwise when the paste job finishes or is
+  rejected — and receives the text untouched: no register is written, nothing is echoed. The
   order is the `"+`/`"*` register when this Vim has `+clipboard` and it holds
   text, then `g:simpleclipboard_paste_command`, `pbpaste`, `wl-paste` (with
-  `$WAYLAND_DISPLAY`), `xsel`, `xclip`; the first program exiting 0 wins,
-  output larger than a pipe buffer is collected whole, and a program that fails
-  or exceeds `g:simpleclipboard_paste_timeout_ms` yields to the next. The
-  deadline escalates — SIGTERM, SIGKILL 500 ms later, and the job abandoned
+  `$WAYLAND_DISPLAY`), `xsel`, `xclip`. Successful output can span any number
+  of chunks up to `g:simpleclipboard_paste_max_bytes`. If an external
+  candidate exceeds this limit, the plugin stops the job when Vim delivers
+  the oversize chunk, discards all its output, and reports an error without
+  trying another program. Other failures, including a timeout even if the
+  program subsequently exits 0, yield to the next candidate. The deadline escalates — SIGTERM, SIGKILL 500 ms later, and the job abandoned
   500 ms after that — so the exactly-once callback does not depend on the paste
   program honouring a signal. The daemon is never asked (see
   [Security](#security)). SimpleRemote may later use
