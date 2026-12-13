@@ -385,6 +385,17 @@ if has('clipboard_working')
   if getreg('+') ==# "register text\n" && getreg('*') ==# 'primary text'
     call assert_equal([v:true, "register text\n"], s:PasteAndWait())
     call assert_equal([v:true, 'primary text'], s:PasteAndWait('primary'))
+    new
+    call setline(1, '中!')
+    call cursor(1, 4)
+    SimpleCopyPaste
+    call assert_equal(['中register text', '!'], getline(1, '$'))
+    call cursor(1, 4)
+    SimpleCopyPaste!
+    call assert_equal(['中primary textregister text', '!'], getline(1, '$'))
+    call assert_equal("register text\n", getreg('+'))
+    call assert_equal('primary text', getreg('*'))
+    bwipeout!
   else
     echom 'vim_remote: the clipboard registers do not keep what is written'
           \ .. ' to them; the register route was not run'
@@ -416,6 +427,22 @@ call assert_equal([v:true, "héllo\nworld\n"], s:PasteAndWait())
 call assert_equal([v:true, "héllo\nworld\n"], s:PasteAndWait('clipboard'))
 call assert_equal('untouched', getreg('"'))
 
+new
+call setline(1, ['中x', 'next'])
+call cursor(1, 4)
+let &l:undolevels = &l:undolevels
+SimpleCopyPaste
+call assert_true(s:Wait('line("$") == 4', 3000))
+call assert_equal(['中héllo', 'world', 'x', 'next'], getline(1, '$'))
+call assert_equal('untouched', getreg('"'))
+undo
+call assert_equal(['中x', 'next'], getline(1, '$'))
+call cursor(1, 4)
+SimpleCopyPaste
+call cursor(1, 1)
+sleep 150m
+call assert_equal(['中x', 'next'], getline(1, '$'))
+bwipeout!
 " The callback runs after PasteText() returns when a program is involved.
 let s:pastes = []
 call simpleclipboard#PasteText(function('s:OnPaste'))

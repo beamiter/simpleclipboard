@@ -210,6 +210,12 @@ tunnel 端口，也必须同步修改。
 :SimpleCopyVisual
 	复制最近一次可视选区，并保留字符、行或块选择的边界。
 
+                                                          *:SimpleCopyPaste*
+:SimpleCopyPaste[!]                                  *<Plug>(SimpleCopyPaste)*
+	在光标前插入系统剪贴板文本，保留末尾换行和 Vim 寄存器。加 ! 使用
+	主选区。等待期间若窗口、缓冲区、文本或光标位置发生变化，丢弃迟到
+	的结果。读取方式见 |simpleclipboard#PasteText()|。
+
 						*:SimpleCopySelections*
 :SimpleCopySelections
 	按文件顺序复制当前 SimpleMulti 选区，每个选区一行，保留 Vim 寄存器。

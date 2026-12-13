@@ -72,6 +72,8 @@ command! -nargs=? -complete=customlist,simpleclipboard#CompleteRegister SimpleCo
 command! SimpleCopyVisual simpleclipboard#CopyVisualSelection()
 command! SimpleCopySelections simpleclipboard#CopySelections()
 command! -range=% SimpleCopyRange simpleclipboard#CopyRangeToClipboard(<line1>, <line2>)
+command! -bang SimpleCopyPaste simpleclipboard#PasteAtCursor('<bang>' ==# '!')
+nnoremap <silent> <Plug>(SimpleCopyPaste) <Cmd>SimpleCopyPaste<CR>
 command! SimpleCopyClear simpleclipboard#ClearClipboard()
 command! -bang SimpleCopyPath simpleclipboard#CopyPathToClipboard('<bang>' ==# '!')
 command! -bang SimpleCopyLocation simpleclipboard#CopyLocationToClipboard('<bang>' ==# '!')

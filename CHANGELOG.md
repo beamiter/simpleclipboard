@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Insert clipboard text with `:SimpleCopyPaste[!]`. Stale replies are ignored.
 - Copy active SimpleMulti ranges in file order with `:SimpleCopySelections`.
   The optional `make vim-multi` gate tests clipboard round trips with local
   jobs and temporary files.

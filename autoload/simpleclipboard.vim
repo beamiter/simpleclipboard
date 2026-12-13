@@ -2173,7 +2173,7 @@ def FinishPaste(state: dict<any>): void
 enddef
 
 def PasteFailure(reason: string, register: string): string
-  return register ==# '' ? reason : $'the "{register}" register is empty and {reason}'
+  return register ==# '' ? reason : $'the "{register} register is empty and {reason}'
 enddef
 
 def OnPasteOutput(state: dict<any>, ch: channel, data: string): void
@@ -2312,8 +2312,7 @@ def StartPasteCandidate(candidates: list<dict<any>>, index: number,
   endwhile
   var reason = previous_error ==# ''
     ? 'no clipboard paste program could be started' : previous_error
-  Cb(false, register ==# '' ? reason
-    : $'the "{register} register is empty and {reason}')
+  Cb(false, PasteFailure(reason, register))
 enddef
 
 # Suite integration API, the reading counterpart of CopyText(): hand the system
@@ -2363,6 +2362,45 @@ export def PasteText(Cb: func, selection: string = 'clipboard'): void
   endif
   StartPasteCandidate(candidates, 0, Cb, register, '',
     NumberOption('simpleclipboard_paste_max_bytes'))
+enddef
+
+# Treat the payload as literal text. Never feed keys or borrow a register.
+var paste_request = 0
+
+def InsertPaste(id: number, origin: list<number>, ok: bool, text: string)
+  if id != paste_request || origin != [win_getid(), bufnr(), b:changedtick, line('.'), col('.')]
+      || !&l:modifiable || &l:readonly || index(['n', 'c', 'ce', 'cv'], mode(1)) < 0
+      || getcmdtype() !=# ''
+    return
+  endif
+  if !ok
+    echo '[SimpleClipboard] Paste failed: ' .. text
+    return
+  endif
+  if empty(text)
+    return
+  endif
+  var parts = split(text, "\n", true)
+  var row = line('.')
+  var at = col('.') - 1
+  var source = getline(row)
+  parts[0] = strpart(source, 0, at) .. parts[0]
+  parts[-1] ..= strpart(source, at)
+  if setline(row, parts[0]) == 0 && len(parts) > 1
+    undojoin
+    append(row, parts[1 :])
+  endif
+enddef
+
+export def PasteAtCursor(primary: bool = false)
+  if !&l:modifiable || &l:readonly
+    echo '[SimpleClipboard] Buffer is not writable'
+    return
+  endif
+  paste_request += 1
+  var id = paste_request
+  var origin = [win_getid(), bufnr(), b:changedtick, line('.'), col('.')]
+  PasteText((ok, text) => InsertPaste(id, origin, ok, text), primary ? 'primary' : 'clipboard')
 enddef
 
 # -----------------------------------------------------------------------------
