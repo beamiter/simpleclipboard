@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Copy active SimpleMulti ranges in file order with `:SimpleCopySelections`.
+  The optional `make vim-multi` gate tests clipboard round trips with local
+  jobs and temporary files.
+- Isolate the OSC52 size-limit fixture from installed daemon clients.
+
 - Cancel queued clipboard operations when the daemon's waiting task is dropped
   by an outer timeout or shutdown. This prevents a not-yet-started stale write
   from running later; already-started system clipboard writes remain uncertain

@@ -210,6 +210,12 @@ tunnel 端口，也必须同步修改。
 :SimpleCopyVisual
 	复制最近一次可视选区，并保留字符、行或块选择的边界。
 
+						*:SimpleCopySelections*
+:SimpleCopySelections
+	按文件顺序复制当前 SimpleMulti 选区，每个选区一行，保留 Vim 寄存器。
+	选区过期或包含空光标时取消整批操作。没有可用的 Vim 剪贴板时，
+	SimpleMulti 提供的 `SimpleMultiPaste +` 可异步读取系统剪贴板并分配给选区。
+
 						*:SimpleCopyRange*
 :[range]SimpleCopyRange
 	复制 {range} 中的完整行。没有显式范围时，范围为整个缓冲区。
@@ -306,6 +312,10 @@ tunnel 端口，也必须同步修改。
 						*<Plug>(SimpleCopyVisual)*
 <Plug>(SimpleCopyVisual)
 	可视模式复制精确选区。
+
+						*<Plug>(SimpleCopySelections)*
+<Plug>(SimpleCopySelections)
+	复制 SimpleMulti 选区，无默认按键。
 
 默认映射：
 

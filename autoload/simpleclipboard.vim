@@ -2036,6 +2036,24 @@ export def CopyVisualSelection(): void
   endif
 enddef
 
+export def CopySelections(): void
+  if !exists('*simplemulti#SelectionTexts')
+    Notify('SimpleCopySelections requires SimpleMulti.', 'WarningMsg')
+    return
+  endif
+  var rows = simplemulti#SelectionTexts()
+  if empty(rows)
+    Notify('Select nonempty text with SimpleMulti before copying.', 'WarningMsg')
+    return
+  endif
+  if !CopyToSystemClipboard(join(rows, "\n"))
+    Notify('Selection copy failed. Run :SimpleCopyStatus.', 'WarningMsg')
+  elseif last_outcome !=# 'uncertain'
+    Notify(last_outcome ==# 'queued' ? $'Clipboard copy for {len(rows)} selections queued.'
+      : $'Copied {len(rows)} selections.')
+  endif
+enddef
+
 export def CopyRangeToClipboard(first_line: number, last_line: number)
   var text = join(getline(first_line, last_line), "\n")
   if CopyToSystemClipboard(text)

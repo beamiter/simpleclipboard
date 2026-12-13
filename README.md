@@ -192,6 +192,7 @@ xmap <leader>Y <Plug>(SimpleCopyVisual)
 | `:SimpleCopyYank` | Copy the unnamed register. |
 | `:SimpleCopyRegister [name]` | Copy any Vim register (`unnamed`, `clipboard`, and `primary` are accepted aliases). |
 | `:SimpleCopyVisual` | Copy the most recent Visual selection exactly. |
+| `:SimpleCopySelections` | Copy active SimpleMulti selections in file order, one per line, preserving Vim registers. |
 | `:[range]SimpleCopyRange` | Copy complete lines in the range; without a range, copy the whole buffer. |
 | `:SimpleCopyClear` | Clear the system clipboard through the normal confirmed/fallback pipeline. |
 | `:SimpleCopyPath[!]` | Copy the current file path relative to the effective cwd; use `!` for absolute. In a SimpleRemote buffer, the remote path relative to the workspace root. |

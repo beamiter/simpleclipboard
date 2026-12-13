@@ -376,6 +376,10 @@ call assert_match('address=127.0.0.1:1', s:coerced_status)
 " screen into whatever is logging the outer session.
 let g:simpleclipboard_copy_command = []
 let g:simpleclipboard_disable_osc52 = 0
+" An installed daemon client lives in lib/, outside the isolated $PATH.
+" Its asynchronous fallback would race the synchronous OSC52 assertions.
+let s:limit_daemon = g:simpleclipboard_daemon_enabled
+let g:simpleclipboard_daemon_enabled = 0
 " "Nothing was written" only means "the limit blocked it" if the OSC52 path
 " could otherwise write.  With $PATH emptied of copy commands base64 goes with
 " them, so every OSC52 copy fails for that reason instead and the assertions
@@ -454,6 +458,7 @@ call assert_match('g:simpleclipboard_osc52_limit must be a positive number, but 
 let g:simpleclipboard_osc52_limit = 0
 
 let $PATH = s:old_path
+let g:simpleclipboard_daemon_enabled = s:limit_daemon
 call delete(s:limit_base64)
 call delete(s:limit_tty)
 let g:simpleclipboard_osc52_tty = ''

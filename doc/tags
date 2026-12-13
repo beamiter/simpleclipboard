@@ -10,6 +10,7 @@
 :SimpleCopyRefresh	simpleclipboard.txt	/*:SimpleCopyRefresh*
 :SimpleCopyRegister	simpleclipboard.txt	/*:SimpleCopyRegister*
 :SimpleCopyRestart	simpleclipboard.txt	/*:SimpleCopyRestart*
+:SimpleCopySelections	simpleclipboard.txt	/*:SimpleCopySelections*
 :SimpleCopyStart	simpleclipboard.txt	/*:SimpleCopyStart*
 :SimpleCopyStatus	simpleclipboard.txt	/*:SimpleCopyStatus*
 :SimpleCopyStop	simpleclipboard.txt	/*:SimpleCopyStop*
@@ -20,6 +21,7 @@
 <Plug>(SimpleCopyFormat)	simpleclipboard.txt	/*<Plug>(SimpleCopyFormat)*
 <Plug>(SimpleCopyLocation)	simpleclipboard.txt	/*<Plug>(SimpleCopyLocation)*
 <Plug>(SimpleCopyPath)	simpleclipboard.txt	/*<Plug>(SimpleCopyPath)*
+<Plug>(SimpleCopySelections)	simpleclipboard.txt	/*<Plug>(SimpleCopySelections)*
 <Plug>(SimpleCopyToggle)	simpleclipboard.txt	/*<Plug>(SimpleCopyToggle)*
 <Plug>(SimpleCopyVisual)	simpleclipboard.txt	/*<Plug>(SimpleCopyVisual)*
 <Plug>(SimpleCopyYank)	simpleclipboard.txt	/*<Plug>(SimpleCopyYank)*

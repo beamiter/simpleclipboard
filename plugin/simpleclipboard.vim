@@ -70,6 +70,7 @@ endif
 command! SimpleCopyYank simpleclipboard#CopyYankedToClipboard()
 command! -nargs=? -complete=customlist,simpleclipboard#CompleteRegister SimpleCopyRegister simpleclipboard#CopyRegisterToClipboard(<q-args>)
 command! SimpleCopyVisual simpleclipboard#CopyVisualSelection()
+command! SimpleCopySelections simpleclipboard#CopySelections()
 command! -range=% SimpleCopyRange simpleclipboard#CopyRangeToClipboard(<line1>, <line2>)
 command! SimpleCopyClear simpleclipboard#ClearClipboard()
 command! -bang SimpleCopyPath simpleclipboard#CopyPathToClipboard('<bang>' ==# '!')
@@ -87,6 +88,7 @@ command! SimpleCopyLog simpleclipboard#ShowLog()
 command! SimpleCopyRefresh simpleclipboard#Refresh()
 
 nnoremap <silent> <Plug>(SimpleCopyYank) <Cmd>SimpleCopyYank<CR>
+nnoremap <silent> <Plug>(SimpleCopySelections) <Cmd>SimpleCopySelections<CR>
 nnoremap <silent> <Plug>(SimpleCopyClear) <Cmd>SimpleCopyClear<CR>
 nnoremap <silent> <Plug>(SimpleCopyPath) <Cmd>SimpleCopyPath<CR>
 nnoremap <silent> <Plug>(SimpleCopyLocation) <Cmd>SimpleCopyLocation<CR>

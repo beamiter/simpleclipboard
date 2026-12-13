@@ -5,6 +5,10 @@ check: core-verify rust-check vim-async vim-check vim-remote installer-check she
 vim-async:
 	vim -Nu NONE -i NONE -n -es -S tests/vim_async.vim
 
+.PHONY: vim-multi
+vim-multi:
+	vim -Nu NONE -i NONE -n -es -S tests/vim_selections.vim
+
 rust-check:
 	cargo fmt --all -- --check
 	cargo clippy --locked --all-targets -- -D warnings
