@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Paste after the current character with `:SimpleCopyPasteAfter[!]`, keeping
+  combining marks attached to their base and preserving Vim registers.
 - Cancel pending command pastes on window changes, buffer changes, Insert
   mode entry or cursor movement, even after returning to the original spot.
 - Insert clipboard text with `:SimpleCopyPaste[!]`. Stale replies are ignored.

@@ -2386,7 +2386,7 @@ def CheckPasteLocation()
   endif
 enddef
 
-def InsertPaste(id: number, ok: bool, text: string)
+def InsertPaste(id: number, after: bool, ok: bool, text: string)
   if id != paste_request
     return
   endif
@@ -2408,6 +2408,10 @@ def InsertPaste(id: number, ok: bool, text: string)
   var row = line('.')
   var at = col('.') - 1
   var source = getline(row)
+  if after && at < strlen(source)
+    # byteidx() counts composing marks with their base, like Normal-mode l.
+    at += byteidx(strpart(source, at), 1)
+  endif
   parts[0] = strpart(source, 0, at) .. parts[0]
   parts[-1] ..= strpart(source, at)
   if setline(row, parts[0]) == 0 && len(parts) > 1
@@ -2416,7 +2420,7 @@ def InsertPaste(id: number, ok: bool, text: string)
   endif
 enddef
 
-export def PasteAtCursor(primary: bool = false)
+export def PasteAtCursor(primary: bool = false, after: bool = false)
   if !&l:modifiable || &l:readonly
     echo '[SimpleClipboard] Buffer is not writable'
     return
@@ -2429,7 +2433,7 @@ export def PasteAtCursor(primary: bool = false)
     autocmd WinLeave,BufLeave,InsertEnter * EndPaste()
     autocmd CursorMoved * CheckPasteLocation()
   augroup END
-  PasteText((ok, text) => InsertPaste(id, ok, text), primary ? 'primary' : 'clipboard')
+  PasteText((ok, text) => InsertPaste(id, after, ok, text), primary ? 'primary' : 'clipboard')
 enddef
 
 # -----------------------------------------------------------------------------

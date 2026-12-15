@@ -5,6 +5,7 @@
 :SimpleCopyLocation	simpleclipboard.txt	/*:SimpleCopyLocation*
 :SimpleCopyLog	simpleclipboard.txt	/*:SimpleCopyLog*
 :SimpleCopyPaste	simpleclipboard.txt	/*:SimpleCopyPaste*
+:SimpleCopyPasteAfter	simpleclipboard.txt	/*:SimpleCopyPasteAfter*
 :SimpleCopyPath	simpleclipboard.txt	/*:SimpleCopyPath*
 :SimpleCopyPause	simpleclipboard.txt	/*:SimpleCopyPause*
 :SimpleCopyRange	simpleclipboard.txt	/*:SimpleCopyRange*
@@ -22,6 +23,7 @@
 <Plug>(SimpleCopyFormat)	simpleclipboard.txt	/*<Plug>(SimpleCopyFormat)*
 <Plug>(SimpleCopyLocation)	simpleclipboard.txt	/*<Plug>(SimpleCopyLocation)*
 <Plug>(SimpleCopyPaste)	simpleclipboard.txt	/*<Plug>(SimpleCopyPaste)*
+<Plug>(SimpleCopyPasteAfter)	simpleclipboard.txt	/*<Plug>(SimpleCopyPasteAfter)*
 <Plug>(SimpleCopyPath)	simpleclipboard.txt	/*<Plug>(SimpleCopyPath)*
 <Plug>(SimpleCopySelections)	simpleclipboard.txt	/*<Plug>(SimpleCopySelections)*
 <Plug>(SimpleCopyToggle)	simpleclipboard.txt	/*<Plug>(SimpleCopyToggle)*

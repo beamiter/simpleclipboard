@@ -193,6 +193,7 @@ xmap <leader>Y <Plug>(SimpleCopyVisual)
 | `:SimpleCopyRegister [name]` | Copy any Vim register (`unnamed`, `clipboard`, and `primary` are accepted aliases). |
 | `:SimpleCopyVisual` | Copy the most recent Visual selection exactly. |
 | `:SimpleCopyPaste[!]` | Insert literal clipboard text before the cursor. Use ! for the primary selection. Preserves Vim registers. |
+| `:SimpleCopyPasteAfter[!]` | Insert after the cursor character and its combining marks. Use ! for the primary selection. |
 | `:SimpleCopySelections` | Copy active SimpleMulti selections in file order, one per line, preserving Vim registers. |
 | `:[range]SimpleCopyRange` | Copy complete lines in the range; without a range, copy the whole buffer. |
 | `:SimpleCopyClear` | Clear the system clipboard through the normal confirmed/fallback pipeline. |
@@ -261,7 +262,7 @@ any other option run `:SimpleCopyRefresh`.
 | --- | --- | --- |
 | `g:simpleclipboard_copy_command` | `[]` | Custom copy command as `list<string>` argv, for example `['wl-copy']`. No shell is used; the process must stay attached until its clipboard write is complete. |
 | `g:simpleclipboard_copy_timeout_ms` | `10000` | Maximum time to wait for one copy command to exit before killing it and trying the next backend or the newest queued copy. Must be positive. |
-| `g:simpleclipboard_paste_command` | `[]` | Custom clipboard-reading command as `list<string>` argv whose standard output is the clipboard text, for example `['wl-paste', '--no-newline']`. Used only by `simpleclipboard#PasteText()`, and only for the CLIPBOARD selection; the plugin itself defines no paste command. |
+| `g:simpleclipboard_paste_command` | `[]` | Custom clipboard-reading command as `list<string>` argv whose standard output is the clipboard text, for example `['wl-paste', '--no-newline']`. Used by `simpleclipboard#PasteText()` and both paste commands for the CLIPBOARD selection only. |
 | `g:simpleclipboard_paste_timeout_ms` | `10000` | How long `simpleclipboard#PasteText()` waits for one paste program before stopping it and trying the next. Must be positive. |
 | `g:simpleclipboard_paste_max_bytes` | `1048576` | Maximum output that `simpleclipboard#PasteText()` accepts from an external paste program, in bytes (including UTF-8 and newlines). Must be positive; it does not limit Vim clipboard registers or copy. |
 | `g:simpleclipboard_disable_osc52` | `0` | Disable the OSC52 fallback. |

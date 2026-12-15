@@ -217,6 +217,11 @@ tunnel 端口，也必须同步修改。
 	的结果。切回原窗口或将光标移回原处也不会恢复粘贴。连续调用时只接受
 	最后一个请求。读取方式见 |simpleclipboard#PasteText()|。
 
+                                                     *:SimpleCopyPasteAfter*
+:SimpleCopyPasteAfter[!]                        *<Plug>(SimpleCopyPasteAfter)*
+	在光标所在字符及其组合附加符之后插入文本，空行从行首插入。
+	与 |:SimpleCopyPaste| 共享寄存器保护和取消逻辑。加 ! 使用主选区。
+
 						*:SimpleCopySelections*
 :SimpleCopySelections
 	按文件顺序复制当前 SimpleMulti 选区，每个选区一行，保留 Vim 寄存器。
@@ -497,8 +502,8 @@ g:simpleclipboard_paste_command
 >
 	  let g:simpleclipboard_paste_command = ['wl-paste', '--no-newline']
 <
-	只被 |simpleclipboard#PasteText()| 使用，且只服务 CLIPBOARD 选区；插件
-	本身没有粘贴命令，读取 PRIMARY 时跳过它而使用内置候选。列表元素校验与
+	|simpleclipboard#PasteText()| 和粘贴命令仅在读取 CLIPBOARD 选区时
+	使用此设置。读取 PRIMARY 时跳过它而使用内置候选。列表元素校验与
 	|g:simpleclipboard_copy_command| 相同。
 
 					*g:simpleclipboard_paste_timeout_ms*

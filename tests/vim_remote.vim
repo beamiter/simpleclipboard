@@ -464,6 +464,25 @@ sleep 150m
 call assert_equal(['newest中x', 'next'], getline(1, '$'), 'latest request wins')
 call assert_false(exists('#SimpleClipboardPaste#CursorMoved'))
 bwipeout!
+new
+let g:simpleclipboard_paste_command = ['/bin/sh', '-c', 'printf "后\n行"']
+call setline(1, "中e\u0301尾")
+call cursor(1, 4)
+let &l:undolevels = &l:undolevels
+SimpleCopyPasteAfter
+call assert_true(s:Wait('line("$") == 2', 3000))
+call assert_equal(["中e\u0301后", '行尾'], getline(1, '$'), 'keep composing marks with the base')
+undo
+call assert_equal(["中e\u0301尾"], getline(1, '$'))
+let g:simpleclipboard_paste_command = ['/bin/sh', '-c', 'printf +']
+normal! $
+SimpleCopyPasteAfter
+call assert_true(s:Wait('getline(1) ==# "中e\u0301尾+"', 3000), 'after a final wide character')
+call setline(1, '')
+SimpleCopyPasteAfter
+call assert_true(s:Wait('getline(1) ==# "+"', 3000), 'empty line')
+call assert_equal('untouched', getreg('"'))
+bwipeout!
 " The callback runs after PasteText() returns when a program is involved.
 let s:pastes = []
 call simpleclipboard#PasteText(function('s:OnPaste'))

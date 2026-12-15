@@ -49,7 +49,7 @@ g:simpleclipboard_token = get(g:, 'simpleclipboard_token', '')
 g:simpleclipboard_address = get(g:, 'simpleclipboard_address', '')
 g:simpleclipboard_copy_command = get(g:, 'simpleclipboard_copy_command', [])
 g:simpleclipboard_copy_timeout_ms = get(g:, 'simpleclipboard_copy_timeout_ms', 10000)
-# Shared by simpleclipboard#PasteText() and :SimpleCopyPaste.
+# Shared by simpleclipboard#PasteText() and the paste commands.
 g:simpleclipboard_paste_command = get(g:, 'simpleclipboard_paste_command', [])
 g:simpleclipboard_paste_timeout_ms = get(g:, 'simpleclipboard_paste_timeout_ms', 10000)
 g:simpleclipboard_debounce_ms = get(g:, 'simpleclipboard_debounce_ms', 50)
@@ -73,7 +73,9 @@ command! SimpleCopyVisual simpleclipboard#CopyVisualSelection()
 command! SimpleCopySelections simpleclipboard#CopySelections()
 command! -range=% SimpleCopyRange simpleclipboard#CopyRangeToClipboard(<line1>, <line2>)
 command! -bang SimpleCopyPaste simpleclipboard#PasteAtCursor('<bang>' ==# '!')
+command! -bang SimpleCopyPasteAfter simpleclipboard#PasteAtCursor('<bang>' ==# '!', true)
 nnoremap <silent> <Plug>(SimpleCopyPaste) <Cmd>SimpleCopyPaste<CR>
+nnoremap <silent> <Plug>(SimpleCopyPasteAfter) <Cmd>SimpleCopyPasteAfter<CR>
 command! SimpleCopyClear simpleclipboard#ClearClipboard()
 command! -bang SimpleCopyPath simpleclipboard#CopyPathToClipboard('<bang>' ==# '!')
 command! -bang SimpleCopyLocation simpleclipboard#CopyLocationToClipboard('<bang>' ==# '!')
