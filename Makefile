@@ -11,6 +11,10 @@ vim-async:
 vim-multi:
 	vim -Nu NONE -i NONE -n --not-a-term -S tests/vim_selections.vim -c cquit </dev/null >/dev/null
 
+.PHONY: vim-results
+vim-results:
+	vim -Nu NONE -i NONE -n -es -S tests/vim_results.vim
+
 rust-check:
 	cargo fmt --all -- --check
 	cargo clippy --locked --all-targets -- -D warnings

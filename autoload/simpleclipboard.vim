@@ -1624,13 +1624,13 @@ enddef
 # mount path - which is exactly what nobody on the remote side can open.  Both
 # variables are plain buffer state, so nothing here needs SimpleRemote loaded,
 # and a buffer without them takes the ordinary filesystem route.
-def RemoteFilePath(): string
-  var virtual = getbufvar('%', 'vimrc_remote', {})
+def RemoteFilePath(buf: number = bufnr()): string
+  var virtual = getbufvar(buf, 'vimrc_remote', {})
   var path: any = type(virtual) == v:t_dict ? get(virtual, 'path', '') : ''
   if type(path) == v:t_string && path !=# ''
     return path
   endif
-  var projected = getbufvar('%', 'simpleremote_path', '')
+  var projected = getbufvar(buf, 'simpleremote_path', '')
   if type(projected) != v:t_string || projected ==# ''
     return ''
   endif
@@ -1643,7 +1643,7 @@ def RemoteFilePath(): string
   # comparison, and that error is not catchable where it happens, so a
   # workspace dictionary of an unexpected shape would break the copy itself.
   var workspace = get(g:, 'simpleremote_workspace', {})
-  var stamped = getbufvar('%', 'simpleremote_workspace_id', '')
+  var stamped = getbufvar(buf, 'simpleremote_workspace_id', '')
   if type(workspace) == v:t_dict && type(stamped) == v:t_number
     var connected: any = get(workspace, 'id', v:null)
     if type(connected) == v:t_number && stamped != connected
@@ -1745,6 +1745,56 @@ export def CopyLocationToClipboard(absolute: bool = false): void
   var character_col = strchars(strpart(getline('.'), 0, col('.') - 1)) + 1
   CopyFileValue($'{path}:{line(".")}:{character_col}',
     FileValueDescription('location', absolute))
+enddef
+
+def ResultPath(buf: number, absolute: bool): string
+  var remote = RemoteFilePath(buf)
+  if remote !=# ''
+    return absolute ? remote : RelativeRemotePath(remote)
+  endif
+  var name = bufname(buf)
+  if empty(name)
+    return $'[No Name #{buf}]'
+  endif
+  if name =~# '^\a[[:alnum:]+.-]*://' || getbufvar(buf, '&buftype') !=# ''
+    return name
+  endif
+  return fnamemodify(name, absolute ? ':p' : ':p:.')
+enddef
+
+# Read Vim's structured items, independent of the list window and its
+# quickfixtextfunc. Keep every entry on one line and never load a target.
+export def CopyResults(location: bool, absolute: bool = false)
+  var paths: dict<string> = {}
+  var rows: list<string> = []
+  for item in (location ? getloclist(0) : getqflist())
+    var buf = item.bufnr
+    if !item.valid || item.lnum <= 0 || buf <= 0 || !bufexists(buf)
+      continue
+    endif
+    if !has_key(paths, buf)
+      paths[buf] = strtrans(ResultPath(buf, absolute))
+    endif
+    var pos = $'{paths[buf]}:{item.lnum}'
+    var column = item.col
+    if column > 0
+      if !item.vcol && column > 1 && bufloaded(buf)
+        var source = getbufline(buf, item.lnum)
+        if !empty(source) && column <= strlen(source[0]) + 1
+          column = strchars(strpart(source[0], 0, column - 1)) + 1
+        endif
+      endif
+      pos ..= $':{column}'
+    endif
+    var message = strtrans(trim(substitute(item.text, '[\r\n\t]\+', ' ', 'g')))
+    add(rows, message ==# '' ? pos : pos .. ': ' .. message)
+  endfor
+  var kind = location ? 'location list' : 'quickfix'
+  if empty(rows)
+    Notify($'No usable {kind} entries to copy.', 'WarningMsg')
+    return
+  endif
+  CopyFileValue(join(rows, "\n"), $'{kind} ({len(rows)})')
 enddef
 
 def FormatError(message: string): string

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Copy quickfix and location lists with `:SimpleCopyQuickfix[!]` and
+  `:SimpleCopyLoclist[!]`, including Unicode and SimpleRemote locations.
 - Paste after the current character with `:SimpleCopyPasteAfter[!]`, keeping
   combining marks attached to their base and preserving Vim registers.
 - Cancel pending command pastes on window changes, buffer changes, Insert

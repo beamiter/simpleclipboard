@@ -79,6 +79,8 @@ nnoremap <silent> <Plug>(SimpleCopyPasteAfter) <Cmd>SimpleCopyPasteAfter<CR>
 command! SimpleCopyClear simpleclipboard#ClearClipboard()
 command! -bang SimpleCopyPath simpleclipboard#CopyPathToClipboard('<bang>' ==# '!')
 command! -bang SimpleCopyLocation simpleclipboard#CopyLocationToClipboard('<bang>' ==# '!')
+command! -bang SimpleCopyQuickfix simpleclipboard#CopyResults(false, '<bang>' ==# '!')
+command! -bang SimpleCopyLoclist simpleclipboard#CopyResults(true, '<bang>' ==# '!')
 command! -bang -nargs=* SimpleCopyFormat simpleclipboard#CopyFormatToClipboard(<q-args>, '<bang>' ==# '!')
 command! SimpleCopyStart simpleclipboard#StartDaemon()
 command! SimpleCopyStop simpleclipboard#StopDaemon()
@@ -96,6 +98,8 @@ nnoremap <silent> <Plug>(SimpleCopySelections) <Cmd>SimpleCopySelections<CR>
 nnoremap <silent> <Plug>(SimpleCopyClear) <Cmd>SimpleCopyClear<CR>
 nnoremap <silent> <Plug>(SimpleCopyPath) <Cmd>SimpleCopyPath<CR>
 nnoremap <silent> <Plug>(SimpleCopyLocation) <Cmd>SimpleCopyLocation<CR>
+nnoremap <silent> <Plug>(SimpleCopyQuickfix) <Cmd>SimpleCopyQuickfix<CR>
+nnoremap <silent> <Plug>(SimpleCopyLoclist) <Cmd>SimpleCopyLoclist<CR>
 nnoremap <silent> <Plug>(SimpleCopyToggle) <Cmd>SimpleCopyToggle<CR>
 # A format needs user input, so this target intentionally opens a prefilled
 # command line instead of silently invoking an unusable parameterized command.

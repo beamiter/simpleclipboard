@@ -250,6 +250,16 @@ tunnel 端口，也必须同步修改。
 	计数；! 使用绝对路径。与其他显式命令一样走完整确认与回退链。远端
 	buffer 的 path 同 |:SimpleCopyPath|。
 
+						*:SimpleCopyQuickfix*
+:SimpleCopyQuickfix[!]
+						*:SimpleCopyLoclist*
+:SimpleCopyLoclist[!]
+	分别复制当前 quickfix 或当前窗口的位置列表。每个有效位置一行，
+	格式为 path:line:column: message。缺少列号时省略该字段。加 ! 使用
+	绝对路径。已加载文件按 Unicode 字符计列，虚拟列和未加载文件沿用
+	列表里的列号。不会加载文件、切换窗口或修改寄存器和列表历史。
+	没有可用位置时保留剪贴板原文。
+
 						*:SimpleCopyFormat*
 :SimpleCopyFormat[!] {template}
 	用 {path}、{dir}、{file}、{line}、{column} 生成并复制自定义文件引用；

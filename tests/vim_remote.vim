@@ -161,6 +161,37 @@ let g:fake_workspace_root = '/srv/app'
 let s:old_cwd = getcwd()
 execute 'lcd ' .. fnameescape(s:project)
 call assert_equal('src/main.rs', s:CopyCommand('SimpleCopyPath'))
+" A list can contain remote and local targets, including unloaded files.
+let s:unloaded = bufadd(s:project .. '/目录/空 格.md')
+let s:locations = [{'bufnr': bufnr(), 'lnum': 2, 'col': col('.'), 'text': "检查🐱\r\n下一行"},
+      \ {'text': 'context', 'valid': 0},
+      \ {'bufnr': s:unloaded, 'lnum': 5, 'col': 7, 'text': 'missing'}]
+call setqflist(s:locations)
+call setloclist(0, [{'bufnr': bufnr(), 'lnum': 2, 'col': 18, 'vcol': 1, 'text': 'screen'},
+      \ {'bufnr': s:unloaded, 'lnum': 8, 'text': 'whole line'}])
+let s:original_qf = getqflist({'all': 1})
+let s:original_loc = getloclist(0, {'all': 1})
+call setreg('"', 'untouched')
+call assert_equal("src/main.rs:2:17: 检查🐱 下一行\n目录/空 格.md:5:7: missing",
+      \ s:CopyCommand('SimpleCopyQuickfix'))
+call assert_equal("/srv/app/src/main.rs:2:18: screen\n" .. s:project .. '/目录/空 格.md:8: whole line',
+      \ s:CopyCommand('SimpleCopyLoclist!'))
+call assert_equal(s:original_qf, getqflist({'all': 1}))
+call assert_equal(s:original_loc, getloclist(0, {'all': 1}))
+call assert_equal('untouched', getreg('"'))
+call assert_false(bufloaded(s:unloaded))
+lopen
+call assert_equal("src/main.rs:2:18: screen\n目录/空 格.md:8: whole line", s:CopyCommand('SimpleCopyLoclist'))
+lclose
+call setqflist([{'valid': 0, 'text': 'no target'}])
+call setloclist(0, [])
+call delete(s:capture)
+SimpleCopyQuickfix
+call assert_match('No usable quickfix', s:LastMessage())
+SimpleCopyLoclist
+call assert_match('No usable location list', s:LastMessage())
+sleep 50m
+call assert_false(filereadable(s:capture), 'empty lists must leave clipboard untouched')
 execute 'lcd ' .. fnameescape(s:old_cwd)
 
 " b:vimrc_remote of the wrong shape is ignored, and the buffer is then judged

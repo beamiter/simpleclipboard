@@ -3,11 +3,13 @@
 :SimpleCopyFormat	simpleclipboard.txt	/*:SimpleCopyFormat*
 :SimpleCopyHealth	simpleclipboard.txt	/*:SimpleCopyHealth*
 :SimpleCopyLocation	simpleclipboard.txt	/*:SimpleCopyLocation*
+:SimpleCopyLoclist	simpleclipboard.txt	/*:SimpleCopyLoclist*
 :SimpleCopyLog	simpleclipboard.txt	/*:SimpleCopyLog*
 :SimpleCopyPaste	simpleclipboard.txt	/*:SimpleCopyPaste*
 :SimpleCopyPasteAfter	simpleclipboard.txt	/*:SimpleCopyPasteAfter*
 :SimpleCopyPath	simpleclipboard.txt	/*:SimpleCopyPath*
 :SimpleCopyPause	simpleclipboard.txt	/*:SimpleCopyPause*
+:SimpleCopyQuickfix	simpleclipboard.txt	/*:SimpleCopyQuickfix*
 :SimpleCopyRange	simpleclipboard.txt	/*:SimpleCopyRange*
 :SimpleCopyRefresh	simpleclipboard.txt	/*:SimpleCopyRefresh*
 :SimpleCopyRegister	simpleclipboard.txt	/*:SimpleCopyRegister*

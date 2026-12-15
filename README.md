@@ -199,6 +199,8 @@ xmap <leader>Y <Plug>(SimpleCopyVisual)
 | `:SimpleCopyClear` | Clear the system clipboard through the normal confirmed/fallback pipeline. |
 | `:SimpleCopyPath[!]` | Copy the current file path relative to the effective cwd; use `!` for absolute. In a SimpleRemote buffer, the remote path relative to the workspace root. |
 | `:SimpleCopyLocation[!]` | Copy `path:line:column` with 1-based character positions; use `!` for absolute. |
+| `:SimpleCopyQuickfix[!]` | Copy valid quickfix locations and messages, one per line. Use `!` for absolute paths. |
+| `:SimpleCopyLoclist[!]` | Copy the current window's location list in the same format. |
 | `:SimpleCopyFormat[!] {template}` | Copy a custom file reference using `{path}`, `{dir}`, `{file}`, `{line}`, and `{column}`; `!` makes path fields absolute. |
 | `:SimpleCopyToggle` | Turn automatic copy on or off immediately and report the new state. |
 | `:SimpleCopyPause {seconds}` | Suspend automatic copy for 1..86400 seconds, then restore the previous value. |
@@ -207,6 +209,13 @@ xmap <leader>Y <Plug>(SimpleCopyVisual)
 | `:SimpleCopyStatus` | Always print environment, address, and backend diagnostics. |
 | `:SimpleCopyRefresh` | Clear environment/backend caches and detect them again. |
 | `:SimpleCopyLog` | Open the transcript: notifications, failed backends, route decisions, and the route each copy took — recorded whether or not debug logging was on. |
+
+After opening a task list in SimpleMarkdown, use `:SimpleCopyLoclist`
+to share unfinished tasks. Each row reads `path:line:column: message`.
+Missing columns are omitted. Loaded files use Unicode character columns.
+Virtual columns and positions in unloaded files keep Vim's stored numbers.
+Copying preserves list history, registers and focus. An empty or unusable
+list leaves the clipboard untouched.
 
 Path and location commands preserve spaces and UTF-8 literally rather than
 copying shell-escaped text. They fail visibly for unnamed and non-file buffers,
@@ -627,6 +636,10 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --all-targets
 cargo build --locked --release
 ~~~
+
+The optional `make vim-results` integration test uses sibling SimpleMarkdown,
+SimpleEditorConfig and SimplePreview checkouts, Python 3 and a built Markdown
+daemon. It sends clipboard output to a temporary file.
 
 Check Vim9 parsing and help tags:
 
