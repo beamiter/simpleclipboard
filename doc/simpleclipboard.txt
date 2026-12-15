@@ -900,9 +900,20 @@ daemon 协议帧上限为 10 MiB；扣除认证与编码开销后，Set 文本�
 ==============================================================================
 15. simple* 插件 API				*simpleclipboard-plugin-api*
 
-其他 simple* 插件（SimpleTree、SimpleRemote 等）通过下面三个函数使用
+其他 simple* 插件（SimpleTree、SimpleRemote 等）通过下面的函数使用
 SimpleClipboard。它们都是可选集成点：调用方应先用 exists() 特性检测，
 SimpleClipboard 不在时退回自己的寄存器逻辑。
+
+					*simpleclipboard#CopyToSystemClipboard()*
+simpleclipboard#CopyToSystemClipboard({text})
+	直接将文本交给系统剪贴板后端，保留 Vim 寄存器。返回值与
+	|simpleclipboard#CopyText()| 相同。
+
+					*simpleclipboard#CopyRevision()*
+simpleclipboard#CopyRevision()
+	异步生成待复制文本时，先保存本次计数。生成后若计数已变化，放弃
+	旧文本。手动复制、已接受的自动复制和刷新都会改变计数。后台写入
+	完成不会改变计数。此函数无法检测其他应用程序的剪贴板操作。
 
 					*simpleclipboard#CopyText()*
 simpleclipboard#CopyText({text})

@@ -995,6 +995,9 @@ var last_copy_bytes = 0
 var last_copy_at = ''
 var last_outcome = 'none'
 var copy_generation = 0
+# Count user requests independently of backend attempts. A queued write may
+# start minutes later and a debounced yank may not have started yet.
+var copy_revision = 0
 var pending_copy_text = ''
 var pending_copy_waiting = false
 var debounce_timer = -1
@@ -1513,7 +1516,12 @@ def BeginCopy(text: string, cancel_pending_yank: bool): bool
 enddef
 
 export def CopyToSystemClipboard(text: string): bool
+  copy_revision += 1
   return BeginCopy(text, true)
+enddef
+
+export def CopyRevision(): number
+  return copy_revision
 enddef
 
 # Stable suite integration API: callers provide text, SimpleClipboard owns the
@@ -2041,6 +2049,7 @@ export def CopyYankedToClipboardEvent(event: any = v:null)
       'WarningMsg')
     return
   endif
+  copy_revision += 1
   var delay = NumberOption('simpleclipboard_debounce_ms')
   if exists('*timer_start') && delay > 0
     pending_yank = text
@@ -2597,6 +2606,7 @@ export def Refresh(): void
     return
   endif
   copy_generation += 1
+  copy_revision += 1
   env_detected = false
   is_remote = false
   tunnel_available = false

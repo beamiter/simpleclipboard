@@ -682,10 +682,16 @@ job/channel interfaces.
 
 ## simple* plugin integration
 
-Other simple* plugins use three functions. All are optional integration
+Other simple* plugins use these functions. All are optional integration
 points: feature-detect them with `exists('*simpleclipboard#CopyText')` and
 fall back to your own register handling when SimpleClipboard is absent.
 
+- `simpleclipboard#CopyToSystemClipboard(text)` copies without borrowing a
+  Vim register. `simpleclipboard#CopyRevision()` returns a request counter.
+  For an asynchronous producer such as SimpleMarkdown, capture the counter
+  before starting work and compare it again before sending. A newer copy,
+  accepted automatic yank or refresh changes the counter. Backend completion
+  leaves it unchanged. It does not track external clipboard applications.
 - `simpleclipboard#CopyText(text)` writes the unnamed Vim register, routes the
   payload through the configured daemon/native/OSC52 clipboard backend, and
   returns whether the copy was accepted. "Accepted" includes a copy still

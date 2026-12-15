@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expose `simpleclipboard#CopyRevision()` so delayed results can yield to
+  newer manual copies and automatic yanks, even during debounce.
 - Copy quickfix and location lists with `:SimpleCopyQuickfix[!]` and
   `:SimpleCopyLoclist[!]`, including Unicode and SimpleRemote locations.
 - Paste after the current character with `:SimpleCopyPasteAfter[!]`, keeping

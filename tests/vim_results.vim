@@ -45,6 +45,28 @@ try
   call s:Wait('&buftype ==# "quickfix"')
   call assert_equal(['计划.md:3:3: [ ] 交付🐱  工作'], s:Copy('SimpleCopyLoclist'))
   lclose
+  call cursor(3, 1)
+  call assert_equal(['工作'], s:Copy('SimpleMarkdownSectionPath!'))
+  call assert_equal(getline(1, '$'), s:Copy('SimpleMarkdownCopySection'))
+  call setline(3, '- [ ] new')
+  let s:revision = simpleclipboard#CopyRevision()
+  SimpleMarkdownCopySection
+  call simpleclipboard#CopyToSystemClipboard('newer clipboard request')
+  call s:Wait('simplemarkdown#core#PendingCount() == 0 && simpleclipboard#LastCopy().outcome ==# "success"')
+  call assert_equal(s:revision + 1, simpleclipboard#CopyRevision())
+  call assert_equal(['newer clipboard request'], readfile(s:out, 'b'))
+  call setline(3, '- [ ] another')
+  let g:simpleclipboard_auto_copy = 1
+  let g:simpleclipboard_debounce_ms = 200
+  let s:revision = simpleclipboard#CopyRevision()
+  SimpleMarkdownSectionPath!
+  normal! yy
+  call assert_equal(s:revision + 1, simpleclipboard#CopyRevision(), 'yank invalidates delayed copy immediately')
+  call s:Wait('simplemarkdown#core#PendingCount() == 0')
+  call s:Wait('filereadable(s:out) && readfile(s:out) ==# ["- [ ] another"]')
+  call assert_equal(s:revision + 1, simpleclipboard#CopyRevision(), 'dispatch preserves revision')
+  let g:simpleclipboard_auto_copy = 0
+  call setreg('"', 'keep')
   SimpleEditorConfigExplain! indent_size
   call assert_match('^\.editorconfig:3:1: effective.*indent_size = 2', s:Copy('SimpleCopyLoclist')[0])
   lclose

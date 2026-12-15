@@ -62,7 +62,9 @@ g:simpleclipboard_port	simpleclipboard.txt	/*g:simpleclipboard_port*
 g:simpleclipboard_token	simpleclipboard.txt	/*g:simpleclipboard_token*
 g:simpleclipboard_tunnel_port	simpleclipboard.txt	/*g:simpleclipboard_tunnel_port*
 simpleclipboard	simpleclipboard.txt	/*simpleclipboard*
+simpleclipboard#CopyRevision()	simpleclipboard.txt	/*simpleclipboard#CopyRevision()*
 simpleclipboard#CopyText()	simpleclipboard.txt	/*simpleclipboard#CopyText()*
+simpleclipboard#CopyToSystemClipboard()	simpleclipboard.txt	/*simpleclipboard#CopyToSystemClipboard()*
 simpleclipboard#LastCopy()	simpleclipboard.txt	/*simpleclipboard#LastCopy()*
 simpleclipboard#PasteText()	simpleclipboard.txt	/*simpleclipboard#PasteText()*
 simpleclipboard-architecture	simpleclipboard.txt	/*simpleclipboard-architecture*
