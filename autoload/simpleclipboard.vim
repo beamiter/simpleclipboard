@@ -2366,9 +2366,33 @@ enddef
 
 # Treat the payload as literal text. Never feed keys or borrow a register.
 var paste_request = 0
+var paste_origin: list<number> = []
 
-def InsertPaste(id: number, origin: list<number>, ok: bool, text: string)
-  if id != paste_request || origin != [win_getid(), bufnr(), b:changedtick, line('.'), col('.')]
+def PasteLocation(): list<number>
+  return [win_getid(), bufnr(), b:changedtick] + getcurpos()[1 : 3]
+enddef
+
+# A job may finish after the user has left and returned to the very same
+# cursor position. Keep these hooks only while a command is awaiting data.
+def EndPaste()
+  paste_request += 1
+  paste_origin = []
+  autocmd! SimpleClipboardPaste
+enddef
+
+def CheckPasteLocation()
+  if paste_origin != PasteLocation()
+    EndPaste()
+  endif
+enddef
+
+def InsertPaste(id: number, ok: bool, text: string)
+  if id != paste_request
+    return
+  endif
+  var origin = paste_origin
+  EndPaste()
+  if origin != PasteLocation()
       || !&l:modifiable || &l:readonly || index(['n', 'c', 'ce', 'cv'], mode(1)) < 0
       || getcmdtype() !=# ''
     return
@@ -2399,8 +2423,13 @@ export def PasteAtCursor(primary: bool = false)
   endif
   paste_request += 1
   var id = paste_request
-  var origin = [win_getid(), bufnr(), b:changedtick, line('.'), col('.')]
-  PasteText((ok, text) => InsertPaste(id, origin, ok, text), primary ? 'primary' : 'clipboard')
+  paste_origin = PasteLocation()
+  augroup SimpleClipboardPaste
+    autocmd!
+    autocmd WinLeave,BufLeave,InsertEnter * EndPaste()
+    autocmd CursorMoved * CheckPasteLocation()
+  augroup END
+  PasteText((ok, text) => InsertPaste(id, ok, text), primary ? 'primary' : 'clipboard')
 enddef
 
 # -----------------------------------------------------------------------------

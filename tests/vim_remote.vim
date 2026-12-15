@@ -434,6 +434,7 @@ let &l:undolevels = &l:undolevels
 SimpleCopyPaste
 call assert_true(s:Wait('line("$") == 4', 3000))
 call assert_equal(['中héllo', 'world', 'x', 'next'], getline(1, '$'))
+call assert_false(exists('#SimpleClipboardPaste#WinLeave'), 'remove hooks after completion')
 call assert_equal('untouched', getreg('"'))
 undo
 call assert_equal(['中x', 'next'], getline(1, '$'))
@@ -442,6 +443,26 @@ SimpleCopyPaste
 call cursor(1, 1)
 sleep 150m
 call assert_equal(['中x', 'next'], getline(1, '$'))
+let g:simpleclipboard_paste_command = ['/bin/sh', '-c', '/bin/sleep 0.06; printf late']
+SimpleCopyPaste
+split
+close
+sleep 150m
+call assert_equal(['中x', 'next'], getline(1, '$'), 'visited another window')
+SimpleCopyPaste
+call cursor(1, 4)
+doautocmd CursorMoved
+call cursor(1, 1)
+sleep 150m
+call assert_equal(['中x', 'next'], getline(1, '$'), 'returned to same character')
+SimpleCopyPaste
+let g:simpleclipboard_paste_command = ['/bin/sh', '-c', 'printf newest']
+SimpleCopyPaste
+doautocmd CursorMoved
+call assert_true(s:Wait('getline(1) ==# "newest中x"', 3000))
+sleep 150m
+call assert_equal(['newest中x', 'next'], getline(1, '$'), 'latest request wins')
+call assert_false(exists('#SimpleClipboardPaste#CursorMoved'))
 bwipeout!
 " The callback runs after PasteText() returns when a program is involved.
 let s:pastes = []

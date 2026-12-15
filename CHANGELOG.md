@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cancel pending command pastes on window changes, buffer changes, Insert
+  mode entry or cursor movement, even after returning to the original spot.
 - Insert clipboard text with `:SimpleCopyPaste[!]`. Stale replies are ignored.
 - Copy active SimpleMulti ranges in file order with `:SimpleCopySelections`.
   The optional `make vim-multi` gate tests clipboard round trips with local

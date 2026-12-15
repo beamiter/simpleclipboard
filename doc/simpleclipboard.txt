@@ -214,7 +214,8 @@ tunnel 端口，也必须同步修改。
 :SimpleCopyPaste[!]                                  *<Plug>(SimpleCopyPaste)*
 	在光标前插入系统剪贴板文本，保留末尾换行和 Vim 寄存器。加 ! 使用
 	主选区。等待期间若窗口、缓冲区、文本或光标位置发生变化，丢弃迟到
-	的结果。读取方式见 |simpleclipboard#PasteText()|。
+	的结果。切回原窗口或将光标移回原处也不会恢复粘贴。连续调用时只接受
+	最后一个请求。读取方式见 |simpleclipboard#PasteText()|。
 
 						*:SimpleCopySelections*
 :SimpleCopySelections

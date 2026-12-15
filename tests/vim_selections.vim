@@ -62,6 +62,7 @@ try
     call assert_equal(s:original, getline(1, '$'), 'a newly created session is independent')
     SimpleMultiPaste +
     normal! gh
+    call assert_equal('s', mode(1), 'run with make vim-multi so Vim can enter Select mode')
     sleep 300m
     execute "normal! \<Esc>"
     call assert_equal(s:original, getline(1, '$'), 'a pending paste must respect Select mode')

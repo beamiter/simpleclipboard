@@ -6,8 +6,10 @@ vim-async:
 	vim -Nu NONE -i NONE -n -es -S tests/vim_async.vim
 
 .PHONY: vim-multi
+# Vim 9.1 reports mode(1) as "ce" throughout -es scripts, masking Select mode
+# even after :normal! gh. Run this mode-sensitive integration in Normal mode.
 vim-multi:
-	vim -Nu NONE -i NONE -n -es -S tests/vim_selections.vim
+	vim -Nu NONE -i NONE -n --not-a-term -S tests/vim_selections.vim -c cquit </dev/null >/dev/null
 
 rust-check:
 	cargo fmt --all -- --check
