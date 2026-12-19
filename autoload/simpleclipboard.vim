@@ -1686,30 +1686,36 @@ def RelativeRemotePath(path: string): string
   return path
 enddef
 
-def CurrentFilePath(absolute: bool): string
-  var remote = RemoteFilePath()
+def FilePath(buf: number, absolute: bool): string
+  var remote = RemoteFilePath(buf)
   if remote !=# ''
     return absolute ? remote : RelativeRemotePath(remote)
   endif
   # A URI-like scratch, terminal or help buffer can have a name while still
   # not representing a filesystem path. Refuse it rather than copying a
   # plausible-looking value that downstream tools cannot open.
-  var info = getbufinfo(bufnr('%'))
+  var info = getbufinfo(buf)
   var name = get(get(info, 0, {}), 'name', '')
-  if &buftype !=# '' || name ==# '' || bufname() =~# '\m^\a[[:alnum:]+.-]*://'
-    Notify('Current buffer is not a named file.', 'ErrorMsg')
+  if getbufvar(buf, '&buftype') !=# '' || name ==# '' || bufname(buf) =~# '\m^\a[[:alnum:]+.-]*://'
     return ''
   endif
   # getbufinfo().name is absolute, so a :cd after :edit cannot reinterpret a
   # relative buffer name against the wrong directory.
   var path = fnamemodify(name, ':p')
   if path ==# ''
-    Notify('Current buffer is not a named file.', 'ErrorMsg')
     return ''
   endif
   # `:.` uses the effective window/tab/global cwd and keeps spaces/non-ASCII
   # verbatim; shell/fname escaping would corrupt the clipboard value.
   return absolute ? path : fnamemodify(path, ':.')
+enddef
+
+def CurrentFilePath(absolute: bool): string
+  var path = FilePath(bufnr(), absolute)
+  if path ==# ''
+    Notify('Current buffer is not a named file.', 'ErrorMsg')
+  endif
+  return path
 enddef
 
 def CopyFileValue(text: string, description: string): void
@@ -1755,8 +1761,24 @@ export def CopyLocationToClipboard(absolute: bool = false): void
     FileValueDescription('location', absolute))
 enddef
 
+# A Markdown source line can itself close a code fence. Vim represents a
+# NUL within a buffer line as a newline, which cannot round-trip as text.
+def CodeBlock(rows: list<string>, filetype: string): string
+  var width = 3
+  for row in rows
+    if stridx(row, "\n") >= 0
+      return ''
+    elseif stridx(row, '```') >= 0
+      width = max([width, 1 + strlen(matchstr(row, '\m^ \{0,3}\zs`\{3,}'))])
+    endif
+  endfor
+  var fence = repeat('`', width)
+  var language = filetype =~# '\m^[a-zA-Z0-9_.+-]\+$' ? filetype : ''
+  return fence .. language .. "\n" .. join(rows, "\n") .. "\n" .. fence
+enddef
+
 # Keep the location on its own line so terminal file detectors can consume
-# path:line verbatim. A Markdown source line can itself close a code fence.
+# path:line verbatim.
 def WriteSnippet(first: number, rows: list<string>, absolute: bool)
   if empty(rows)
     Notify('No text selected for a snippet.', 'WarningMsg')
@@ -1776,19 +1798,12 @@ def WriteSnippet(first: number, rows: list<string>, absolute: bool)
     Notify('A snippet needs a text file and a single-line path.', 'WarningMsg')
     return
   endif
-  var width = 3
-  for row in rows
-    if stridx(row, "\n") >= 0
-      Notify('A snippet cannot contain embedded NUL bytes.', 'WarningMsg')
-      return
-    elseif stridx(row, '```') >= 0
-      width = max([width, 1 + strlen(matchstr(row, '\m^ \{0,3}\zs`\{3,}'))])
-    endif
-  endfor
-  var fence = repeat('`', width)
-  var language = &filetype =~# '\m^[a-zA-Z0-9_.+-]\+$' ? &filetype : ''
-  var text = $'{path}:{first}' .. "\n\n" .. fence .. language .. "\n"
-    .. join(rows, "\n") .. "\n" .. fence
+  var block = CodeBlock(rows, &filetype)
+  if empty(block)
+    Notify('A snippet cannot contain embedded NUL bytes.', 'WarningMsg')
+    return
+  endif
+  var text = $'{path}:{first}' .. "\n\n" .. block
   CopyFileValue(text, FileValueDescription('snippet', absolute))
 enddef
 
@@ -1817,6 +1832,85 @@ export def CopyVisualSnippet(absolute: bool = false)
     endif
   endif
   WriteSnippet(start[1], rows, absolute)
+enddef
+
+# Diagnostics can include Markdown or multiple lines of compiler output.
+# Keep the report structure independent of text supplied by a provider.
+def DiagnosticField(value: any): string
+  if type(value) != v:t_string
+    return ''
+  endif
+  var flat = trim(substitute(value, '\m[\r\n\t]\+', ' ', 'g'))
+  return escape(strtrans(flat), '\`~*[]<>')
+enddef
+
+# A picker owns the diagnostic identity. Recheck the target buffer revision
+# here and never switch windows, load files, or yank from a hidden buffer.
+export def CopyDiagnostic(buf: number, item: dict<any>, tick: number, absolute: bool = false): bool
+  if buf <= 0 || !bufloaded(buf) || getbufvar(buf, 'changedtick') != tick
+      || type(get(item, 'fresh', true)) != v:t_bool || !get(item, 'fresh', true)
+      || getbufvar(buf, '&binary') || index(['', 'acwrite'], getbufvar(buf, '&buftype')) < 0
+    return false
+  endif
+  var row: any = get(item, 'line', 0)
+  var column: any = get(item, 'column', 0)
+  var kind: any = get(item, 'kind', '')
+  var message = DiagnosticField(get(item, 'text', ''))
+  if type(row) != v:t_number || row < 1 || row > 2147483647
+      || type(column) != v:t_number || column < 1
+      || type(kind) != v:t_string || index(['error', 'warning', 'info', 'hint'], kind) < 0
+      || empty(message)
+    return false
+  endif
+  # Keep the 1-based Vim byte column for round trips through VimrcGo and
+  # SimpleFinder. A diagnostic may legitimately point just past the text.
+  var lines = getbufline(buf, row)
+  if empty(lines) || column > strlen(lines[0]) + 1
+    return false
+  endif
+  if column > 1 && column <= strlen(lines[0])
+    var character = charidx(lines[0], column - 1, true)
+    if character < 0 || byteidxcomp(lines[0], character) != column - 1
+      return false
+    endif
+  endif
+  var block = CodeBlock(lines, getbufvar(buf, '&filetype'))
+  if empty(block)
+    return false
+  endif
+  var source = DiagnosticField(get(item, 'source', ''))
+  var server = DiagnosticField(get(item, 'server', ''))
+  var code: any = get(item, 'code', '')
+  var label = '**' .. toupper(kind[0]) .. strpart(kind, 1) .. '**'
+  var fields = [label, source, type(code) == v:t_number ? string(code) : DiagnosticField(code)]
+  if server !=# source
+    add(fields, server)
+  endif
+  var heading = join(filter(fields, (_, field) => !empty(field)), ' · ')
+
+  # A remote workspace lookup can call back into Vim. Do not overwrite a
+  # newer clipboard request or use the name of a different source revision.
+  var remote = RemoteFilePath(buf)
+  if empty(remote) && !empty(getbufvar(buf, 'simpleremote_path', ''))
+    return false
+  endif
+  var revision = copy_revision
+  var name = bufname(buf)
+  var path = FilePath(buf, absolute)
+  if empty(path) || path =~# '\m[[:cntrl:]]' || revision != copy_revision
+      || !bufloaded(buf) || getbufvar(buf, 'changedtick') != tick
+      || bufname(buf) !=# name || RemoteFilePath(buf) !=# remote
+    return false
+  endif
+  var virtual = getbufvar(buf, 'vimrc_remote', {})
+  var workspace = get(g:, 'simpleremote_workspace', {})
+  if type(virtual) == v:t_dict && has_key(virtual, 'generation')
+      && type(workspace) == v:t_dict && has_key(workspace, 'id')
+      && (type(virtual.generation) != v:t_number || type(workspace.id) != v:t_number
+        || virtual.generation != workspace.id)
+    return false
+  endif
+  return CopyToSystemClipboard(join([$'{path}:{row}:{column}', heading, '> ' .. message, block], "\n\n"))
 enddef
 
 def ResultPath(buf: number, absolute: bool): string

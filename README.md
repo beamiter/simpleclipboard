@@ -694,6 +694,8 @@ The source layout is:
 - `tests/vim_remote.vim` — the suite API (`CopyText`, `LastCopy`,
   `PasteText`) and the SimpleRemote-aware path commands, with SimpleRemote
   simulated by buffer variables and one stub function
+- `tests/vim_diagnostics.vim` — hidden, modified and remote diagnostic
+  sources, Markdown formatting and stale-copy protection (`make vim-diagnostics`)
 - `doc/simpleclipboard.txt` — Vim help
 
 The GitHub Actions workflow runs a fixed Vim 9.0 baseline smoke test, the Rust
@@ -722,6 +724,10 @@ fall back to your own register handling when SimpleClipboard is absent.
   before starting work and compare it again before sending. A newer copy,
   accepted automatic yank or refresh changes the counter. Backend completion
   leaves it unchanged. It does not track external clipboard applications.
+- `simpleclipboard#CopyDiagnostic(buf, item, tick [, absolute])` copies one
+  Markdown diagnostic report from a loaded buffer, including its **unsaved
+  source line**. It keeps the active window, buffer, cursor and registers
+  intact. See [Diagnostic reports](#diagnostic-reports).
 - `simpleclipboard#CopyText(text)` writes the unnamed Vim register, routes the
   payload through the configured daemon/native/OSC52 clipboard backend, and
   returns whether the copy was accepted. "Accepted" includes a copy still
@@ -756,6 +762,42 @@ fall back to your own register handling when SimpleClipboard is absent.
   [Security](#security)). SimpleRemote may later use
   it for a `gp` key in its remote tree that pastes local clipboard text or a
   local path into a remote directory.
+
+### Diagnostic reports
+
+In a problem picker, keep the buffer number, its `changedtick` and the
+diagnostic together. After checking that the provider still reports the
+selected item, call `simpleclipboard#CopyDiagnostic(buf, item, tick)`.
+The first line can be pasted into VimrcGo or SimpleFinder to reopen the
+location. A report looks like this.
+
+````text
+src/app.py:2:16
+
+**Error** · pyright · reportArgumentType
+
+> Expected an integer
+
+```python
+数量 = count("five")
+```
+````
+
+Use a SimpleCC diagnostic snapshot item with 1-based `line` and **byte**
+`column`, `kind` (`error`, `warning`, `info` or `hint`), and `text`.
+The byte column follows Vim navigation. The existing `:SimpleCopyLocation`
+command uses character columns. Optional `source`, `code` and `server`
+appear in the heading, with identical source and server shown once. A code
+can be a string or number. The report uses the same path rules as
+`:SimpleCopyPath`, including remote paths. Pass `v:true` as the fourth
+argument for an absolute path.
+
+The function returns false for changed or unloaded buffers, diagnostics
+marked stale, invalid positions, binary content or an unavailable copy
+backend. It never opens
+a file or asks a language server for fresh results. A true return means
+the copy was accepted. Read `simpleclipboard#LastCopy()` for its outcome.
+Review the source line and diagnostic before sharing.
 
 ### SimpleRemote workspaces
 

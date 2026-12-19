@@ -934,6 +934,24 @@ simpleclipboard#CopyRevision()
 	旧文本。手动复制、已接受的自动复制和刷新都会改变计数。后台写入
 	完成不会改变计数。此函数无法检测其他应用程序的剪贴板操作。
 
+					*simpleclipboard#CopyDiagnostic()*
+simpleclipboard#CopyDiagnostic({buf}, {item}, {tick} [, {absolute}])
+	从已加载的 {buf} 复制一条 Markdown 诊断报告，保留当前窗口、光标和
+	寄存器。首行是 path:line:column，可直接粘贴到 VimrcGo 或 SimpleFinder
+	定位。随后是诊断级别、来源、代码、消息，以及缓冲区内该行的最新源码。
+	只复制诊断所在的一行，包含尚未保存的修改。传入 v:true 使用绝对路径，
+	远程文件按 |:SimpleCopyPath| 的规则取远端路径。
+
+	{item} 可直接使用 SimpleCC 诊断快照中的条目。line 和 column 均从 1
+	开始。column 使用 Vim 的字节列，|:SimpleCopyLocation| 使用字符列。
+	kind 取 error、warning、info 或 hint，text 为诊断消息。可选的 source、
+	server 和 code 会显示在标题里。code 可以是字符串或数字。
+
+	{tick} 是记录诊断时目标缓冲区的 |b:changedtick|。调用方应先确认选中
+	的诊断仍然存在。缓冲区已卸载、版本变化、行列无效、源码含 NUL 或
+	后端拒绝复制时返回 v:false。返回 v:true 表示请求已受理，队列状态
+	见 |simpleclipboard#LastCopy()|。此函数不会重新查询语言服务器。
+
 					*simpleclipboard#CopyText()*
 simpleclipboard#CopyText({text})
 	把 {text} 写入无名寄存器，并沿 daemon、外部命令、OSC52 的完整路由送往

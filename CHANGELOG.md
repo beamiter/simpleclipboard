@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Copy a Markdown diagnostic report from any loaded source buffer with
+  `simpleclipboard#CopyDiagnostic()`. The report includes a pasteable Vim
+  location, diagnostic details and the current source line.
 - Share a source location and a Markdown code block with
   `:[range]SimpleCopySnippet[!]`. The Visual `<Plug>(SimpleCopySnippet)`
   target copies just the selected characters, lines or block.
