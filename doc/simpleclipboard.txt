@@ -250,6 +250,18 @@ tunnel 端口，也必须同步修改。
 	计数；! 使用绝对路径。与其他显式命令一样走完整确认与回退链。远端
 	buffer 的 path 同 |:SimpleCopyPath|。
 
+						*:SimpleCopySnippet*
+:[range]SimpleCopySnippet[!]
+	将源码位置和 Markdown 代码块一起复制到系统剪贴板。默认取当前行，
+	例如执行 :42,44SimpleCopySnippet 会复制第 42 到 44 行，开头单列
+	path:42 方便终端识别。路径规则同 |:SimpleCopyPath|，跨工作目录时
+	可加 ! 复制绝对路径。支持 SimpleRemote 的工作区路径。
+
+	使用缓冲区中的最新内容，保留缩进和空行。语言取自 'filetype'，遇到
+	嵌套 Markdown 代码围栏时自动增加反引号。二进制文件、含 NUL 的文本
+	或包含控制字符的路径会取消复制。命令行范围始终取完整行。如只需分享
+	选中的字符或矩形区域，请使用 |<Plug>(SimpleCopySnippet)|。
+
 						*:SimpleCopyQuickfix*
 :SimpleCopyQuickfix[!]
 						*:SimpleCopyLoclist*
@@ -323,6 +335,13 @@ tunnel 端口，也必须同步修改。
 <Plug>(SimpleCopyLocation)
 	普通模式复制 cwd-relative 的 1-based path:line:column；无默认按键。
 
+						*<Plug>(SimpleCopySnippet)*
+<Plug>(SimpleCopySnippet)
+	普通模式复制当前行，可视模式只复制选区，同时附上源码位置。保留
+	Vim 寄存器。没有默认按键，可自行映射。 >
+	nmap <leader>Y <Plug>(SimpleCopySnippet)
+	xmap <leader>Y <Plug>(SimpleCopySnippet)
+<
 						*<Plug>(SimpleCopyToggle)*
 <Plug>(SimpleCopyToggle)
 	普通模式开关自动复制；插件不为它设置默认按键。

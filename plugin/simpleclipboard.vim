@@ -79,6 +79,7 @@ nnoremap <silent> <Plug>(SimpleCopyPasteAfter) <Cmd>SimpleCopyPasteAfter<CR>
 command! SimpleCopyClear simpleclipboard#ClearClipboard()
 command! -bang SimpleCopyPath simpleclipboard#CopyPathToClipboard('<bang>' ==# '!')
 command! -bang SimpleCopyLocation simpleclipboard#CopyLocationToClipboard('<bang>' ==# '!')
+command! -range -bang SimpleCopySnippet simpleclipboard#CopySnippet(<line1>, <line2>, '<bang>' ==# '!')
 command! -bang SimpleCopyQuickfix simpleclipboard#CopyResults(false, '<bang>' ==# '!')
 command! -bang SimpleCopyLoclist simpleclipboard#CopyResults(true, '<bang>' ==# '!')
 command! -bang -nargs=* SimpleCopyFormat simpleclipboard#CopyFormatToClipboard(<q-args>, '<bang>' ==# '!')
@@ -98,6 +99,8 @@ nnoremap <silent> <Plug>(SimpleCopySelections) <Cmd>SimpleCopySelections<CR>
 nnoremap <silent> <Plug>(SimpleCopyClear) <Cmd>SimpleCopyClear<CR>
 nnoremap <silent> <Plug>(SimpleCopyPath) <Cmd>SimpleCopyPath<CR>
 nnoremap <silent> <Plug>(SimpleCopyLocation) <Cmd>SimpleCopyLocation<CR>
+nnoremap <silent> <Plug>(SimpleCopySnippet) <Cmd>SimpleCopySnippet<CR>
+xnoremap <silent> <Plug>(SimpleCopySnippet) :<C-U>call simpleclipboard#CopyVisualSnippet()<CR>
 nnoremap <silent> <Plug>(SimpleCopyQuickfix) <Cmd>SimpleCopyQuickfix<CR>
 nnoremap <silent> <Plug>(SimpleCopyLoclist) <Cmd>SimpleCopyLoclist<CR>
 nnoremap <silent> <Plug>(SimpleCopyToggle) <Cmd>SimpleCopyToggle<CR>

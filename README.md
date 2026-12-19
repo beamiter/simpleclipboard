@@ -199,6 +199,7 @@ xmap <leader>Y <Plug>(SimpleCopyVisual)
 | `:SimpleCopyClear` | Clear the system clipboard through the normal confirmed/fallback pipeline. |
 | `:SimpleCopyPath[!]` | Copy the current file path relative to the effective cwd; use `!` for absolute. In a SimpleRemote buffer, the remote path relative to the workspace root. |
 | `:SimpleCopyLocation[!]` | Copy `path:line:column` with 1-based character positions; use `!` for absolute. |
+| `:[range]SimpleCopySnippet[!]` | Copy a source location and a fenced Markdown code block. Defaults to the current line. Use `!` for an absolute path. |
 | `:SimpleCopyQuickfix[!]` | Copy valid quickfix locations and messages, one per line. Use `!` for absolute paths. |
 | `:SimpleCopyLoclist[!]` | Copy the current window's location list in the same format. |
 | `:SimpleCopyFormat[!] {template}` | Copy a custom file reference using `{path}`, `{dir}`, `{file}`, `{line}`, and `{column}`; `!` makes path fields absolute. |
@@ -209,6 +210,35 @@ xmap <leader>Y <Plug>(SimpleCopyVisual)
 | `:SimpleCopyStatus` | Always print environment, address, and backend diagnostics. |
 | `:SimpleCopyRefresh` | Clear environment/backend caches and detect them again. |
 | `:SimpleCopyLog` | Open the transcript: notifications, failed backends, route decisions, and the route each copy took — recorded whether or not debug logging was on. |
+
+To share a few lines in a terminal chat or a review, run
+`:42,44SimpleCopySnippet`. The first line is a file reference a terminal can
+recognize. The body includes unsaved changes and uses the buffer's filetype.
+
+````text
+src/main.rs:42
+
+```rust
+fn greet() {
+    println!("Hello");
+}
+```
+````
+
+The fence grows to contain nested Markdown fences. The path follows
+`:SimpleCopyPath`, including SimpleRemote workspace paths. Use `!` when
+the receiving pane has a different working directory. Binary files, embedded
+NUL bytes and paths containing control characters are rejected. Review the
+selected text before sharing it outside your terminal.
+
+An Ex range such as `:'<,'>SimpleCopySnippet` includes complete lines.
+To copy just the selected characters or block, map the Visual target
+`<Plug>(SimpleCopySnippet)`. Both mappings below preserve Vim registers.
+
+```vim
+nmap <leader>Y <Plug>(SimpleCopySnippet)
+xmap <leader>Y <Plug>(SimpleCopySnippet)
+```
 
 After opening a task list in SimpleMarkdown, use `:SimpleCopyLoclist`
 to share unfinished tasks. Each row reads `path:line:column: message`.

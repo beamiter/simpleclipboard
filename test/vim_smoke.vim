@@ -77,6 +77,7 @@ call assert_equal(2, exists(':SimpleCopyRegister'))
 call assert_equal(2, exists(':SimpleCopyClear'))
 call assert_equal(2, exists(':SimpleCopyPath'))
 call assert_equal(2, exists(':SimpleCopyLocation'))
+call assert_equal(2, exists(':SimpleCopySnippet'))
 call assert_equal(2, exists(':SimpleCopyFormat'))
 call assert_equal(2, exists(':SimpleCopyStart'))
 call assert_equal(2, exists(':SimpleCopyStatus'))
@@ -1101,6 +1102,18 @@ if executable('base64')
   messages clear
   call simpleclipboard#Status()
   call assert_match('last copy: method=OSC52, outcome=success', execute('messages'))
+
+  " A snippet from a terminal without a desktop clipboard is one OSC52 write.
+  " Capture its bytes in a fixture instead of touching the user's terminal.
+  new
+  file src/main.rs
+  setlocal filetype=rust
+  call setline(1, ['private', '// 你好'])
+  call delete(s:osc52_tty)
+  2SimpleCopySnippet
+  call assert_equal("\x1b]52;c;c3JjL21haW4ucnM6MgoKYGBgcnVzdAovLyDkvaDlpb0KYGBg\x07",
+        \ join(readfile(s:osc52_tty, 'b'), "\n"))
+  bwipe!
 
   " expand() is a wildcard / $VAR / backtick expander.  A device whose name
   " contains $HOME is a path, not an expression: writing through expand()

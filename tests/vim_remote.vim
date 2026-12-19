@@ -136,6 +136,11 @@ call assert_equal('src/main.rs:2:17', s:CopyCommand('SimpleCopyLocation'))
 call assert_match('for remote file location queued\.', s:LastMessage())
 call assert_equal('/srv/app/src/main.rs:2:17', s:CopyCommand('SimpleCopyLocation!'))
 call assert_match('for absolute remote file location queued\.', s:LastMessage())
+setlocal filetype=rust
+call assert_equal("src/main.rs:2\n\n```rust\n" .. getline(2) .. "\n```",
+      \ s:CopyCommand('SimpleCopySnippet'))
+call assert_equal("/srv/app/src/main.rs:1\n\n```rust\n" .. join(getline(1, 3), "\n") .. "\n```",
+      \ s:CopyCommand('1,3SimpleCopySnippet!'))
 call assert_equal('main.rs @ src/main.rs [src] 2:17',
       \ s:CopyCommand('SimpleCopyFormat {file} @ {path} [{dir}] {line}:{column}'))
 call assert_match('for formatted remote file reference queued\.', s:LastMessage())
@@ -261,6 +266,61 @@ call assert_equal(s:local_file, s:CopyCommand('SimpleCopyPath!'))
 call assert_match('for absolute file path queued\.', s:LastMessage())
 bwipe!
 
+" A snippet copies the unsaved buffer and handles indented Markdown fences.
+" Explicit ranges include whole lines. The Visual mapping only includes the
+" selected characters or rectangle, even when more text is on the same line.
+execute 'lcd ' .. fnameescape(s:project)
+execute 'edit ' .. fnameescape('lib/笔记 one.md')
+setlocal filetype=markdown
+call setline(1, ['preamble', '```rust', 'ab中🐱secret', 'cd其他', '   ````', '', 'tail'])
+call cursor(7, 2)
+let s:position = getpos('.')
+let s:tick = b:changedtick
+call setreg('z', 'keep z')
+call setreg('"', 'keep unnamed')
+let s:registers = [getreg('"'), getreg('0'), getreg('z')]
+set nomagic
+call assert_equal("lib/笔记 one.md:2\n\n`````markdown\n" .. join(getline(2, 6), "\n") .. "\n`````",
+      \ s:CopyCommand('2,6SimpleCopySnippet'))
+set magic
+call assert_equal(s:position, getpos('.'))
+call assert_equal("lib/笔记 one.md:7\n\n```markdown\ntail\n```",
+      \ s:CopyCommand("normal \<Plug>(SimpleCopySnippet)"))
+call assert_equal("lib/笔记 one.md:3\n\n```markdown\n中🐱\n```",
+      \ s:CopyCommand("normal 3G02lvl\<Plug>(SimpleCopySnippet)"))
+set selection=exclusive
+call assert_equal("lib/笔记 one.md:3\n\n```markdown\n中🐱\n```",
+      \ s:CopyCommand("normal 3G02lv2l\<Plug>(SimpleCopySnippet)"))
+set selection=inclusive
+call assert_equal("lib/笔记 one.md:3\n\n```markdown\nab\ncd\n```",
+      \ s:CopyCommand("normal 3G0\<C-V>jl\<Plug>(SimpleCopySnippet)"))
+call assert_equal("lib/笔记 one.md:5\n\n`````markdown\n   ````\n\n`````",
+      \ s:CopyCommand("normal 6G0Vk\<Plug>(SimpleCopySnippet)"))
+call assert_equal("   ````\n\n", simpleclipboard#GetVisualSelection())
+call assert_equal(s:registers, [getreg('"'), getreg('0'), getreg('z')])
+call assert_equal(s:tick, b:changedtick)
+call assert_true(&modified)
+call assert_false(filereadable('lib/笔记 one.md'))
+let s:revision = simpleclipboard#CopyRevision()
+call simpleclipboard#CopySnippet(5, 2)
+call setline(1, "embedded\nNUL")
+1SimpleCopySnippet
+execute "normal ggV\<Plug>(SimpleCopySnippet)"
+let b:simpleremote_path = "/srv/app/line\nbreak"
+2SimpleCopySnippet!
+unlet b:simpleremote_path
+setlocal binary
+2SimpleCopySnippet
+bwipe!
+enew!
+SimpleCopySnippet
+file https://example.invalid/notes.md
+SimpleCopySnippet
+SimpleCopyPath!
+call assert_equal(s:revision, simpleclipboard#CopyRevision(), 'invalid snippets must leave clipboard untouched')
+bwipe!
+execute 'lcd ' .. fnameescape(s:old_cwd)
+
 " A non-string b:simpleremote_path is ignored rather than copied or thrown on.
 enew!
 let b:simpleremote_path = 17
@@ -319,7 +379,9 @@ call assert_equal(strlen("α line\nsecond\n"), simpleclipboard#LastCopy().bytes)
 " A copy process that accepts stdin but never exits must not own the queue for
 " the rest of Vim's lifetime.  The first payload wedges; the newer queued one
 " exits and writes the capture after the deadline kills the stale owner.
-let g:simpleclipboard_copy_timeout_ms = 100
+" This deadline also covers the second job spawning sh and cat on busy CI
+" hosts. The standalone timeout test below still exercises a 100 ms limit.
+let g:simpleclipboard_copy_timeout_ms = 500
 let g:simpleclipboard_copy_command = ['/bin/sh', '-c',
       \ 'payload=$(PATH=/usr/bin:/bin cat); if [ "$payload" = first ]; then '
       \ .. 'exec /bin/sleep 30; else printf %s "$payload" > '

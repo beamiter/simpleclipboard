@@ -1696,7 +1696,7 @@ def CurrentFilePath(absolute: bool): string
   # plausible-looking value that downstream tools cannot open.
   var info = getbufinfo(bufnr('%'))
   var name = get(get(info, 0, {}), 'name', '')
-  if &buftype !=# '' || name ==# ''
+  if &buftype !=# '' || name ==# '' || bufname() =~# '\m^\a[[:alnum:]+.-]*://'
     Notify('Current buffer is not a named file.', 'ErrorMsg')
     return ''
   endif
@@ -1753,6 +1753,70 @@ export def CopyLocationToClipboard(absolute: bool = false): void
   var character_col = strchars(strpart(getline('.'), 0, col('.') - 1)) + 1
   CopyFileValue($'{path}:{line(".")}:{character_col}',
     FileValueDescription('location', absolute))
+enddef
+
+# Keep the location on its own line so terminal file detectors can consume
+# path:line verbatim. A Markdown source line can itself close a code fence.
+def WriteSnippet(first: number, rows: list<string>, absolute: bool)
+  if empty(rows)
+    Notify('No text selected for a snippet.', 'WarningMsg')
+    return
+  endif
+  var source = [win_getid(), bufnr(), b:changedtick]
+  var path = CurrentFilePath(absolute)
+  if path ==# ''
+    return
+  endif
+  # Resolving a remote workspace calls a function supplied by another plugin.
+  if source !=# [win_getid(), bufnr(), b:changedtick]
+    Notify('Source changed while resolving the snippet path.', 'WarningMsg')
+    return
+  endif
+  if path =~# '\m[[:cntrl:]]' || &binary
+    Notify('A snippet needs a text file and a single-line path.', 'WarningMsg')
+    return
+  endif
+  var width = 3
+  for row in rows
+    if stridx(row, "\n") >= 0
+      Notify('A snippet cannot contain embedded NUL bytes.', 'WarningMsg')
+      return
+    elseif stridx(row, '```') >= 0
+      width = max([width, 1 + strlen(matchstr(row, '\m^ \{0,3}\zs`\{3,}'))])
+    endif
+  endfor
+  var fence = repeat('`', width)
+  var language = &filetype =~# '\m^[a-zA-Z0-9_.+-]\+$' ? &filetype : ''
+  var text = $'{path}:{first}' .. "\n\n" .. fence .. language .. "\n"
+    .. join(rows, "\n") .. "\n" .. fence
+  CopyFileValue(text, FileValueDescription('snippet', absolute))
+enddef
+
+export def CopySnippet(first: number, last: number, absolute: bool = false)
+  if first < 1 || first > last || last > line('$')
+    Notify('Invalid line range for a snippet.', 'WarningMsg')
+    return
+  endif
+  WriteSnippet(first, getline(first, last), absolute)
+enddef
+
+# Visual mappings must not include neighbouring text outside a selection.
+# An Ex range, by contrast, always requests complete lines.
+export def CopyVisualSnippet(absolute: bool = false)
+  var start = getpos("'<")
+  var stop = getpos("'>")
+  var kind = visualmode()
+  var rows: list<string> = []
+  if start[1] > 0 && stop[1] > 0 && kind !=# ''
+    if exists('*getregion')
+      rows = call('getregion', [start, stop, {type: kind}])
+    else
+      # Preserve empty lines and distinguish NUL bytes from line breaks on
+      # Vim versions without getregion().
+      rows = get(VisualYank(), 'regcontents', [])
+    endif
+  endif
+  WriteSnippet(start[1], rows, absolute)
 enddef
 
 def ResultPath(buf: number, absolute: bool): string
@@ -2060,18 +2124,18 @@ export def CopyYankedToClipboardEvent(event: any = v:null)
   endif
 enddef
 
-export def GetVisualSelection(): string
+def VisualYank(): dict<any>
   if getpos("'<")[1] == 0 || getpos("'>")[1] == 0
-    return ''
+    return {}
   endif
   var unnamed = getreginfo('"')
   var yank_zero = getreginfo('0')
   var scratch = getreginfo('z')
   var view = winsaveview()
-  var selection = ''
+  var selection: dict<any> = {}
   try
     execute 'silent noautocmd normal! gv"zy'
-    selection = getreg('z')
+    selection = getreginfo('z')
   finally
     setreg('z', scratch)
     setreg('0', yank_zero)
@@ -2079,6 +2143,12 @@ export def GetVisualSelection(): string
     winrestview(view)
   endtry
   return selection
+enddef
+
+export def GetVisualSelection(): string
+  var selection = VisualYank()
+  return empty(selection) ? '' : join(selection.regcontents, "\n")
+    .. (selection.regtype ==# 'V' ? "\n" : '')
 enddef
 
 export def CopyVisualSelection(): void

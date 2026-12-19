@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Share a source location and a Markdown code block with
+  `:[range]SimpleCopySnippet[!]`. The Visual `<Plug>(SimpleCopySnippet)`
+  target copies just the selected characters, lines or block.
+- Reject URI-only buffers in file reference commands when no SimpleRemote
+  path is available.
 - Expose `simpleclipboard#CopyRevision()` so delayed results can yield to
   newer manual copies and automatic yanks, even during debounce.
 - Copy quickfix and location lists with `:SimpleCopyQuickfix[!]` and
