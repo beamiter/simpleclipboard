@@ -75,7 +75,8 @@ try
   let s:plain = {'line': 2, 'column': 1, 'kind': 'hint', 'text': 'old provider'}
   call assert_true(simpleclipboard#CopyDiagnostic(s:buf, s:plain, s:tick, v:true))
   let s:previous = s:Copied()
-  call assert_equal(s:tmp .. '/' .. s:path .. ':2:1', s:previous[0])
+  " :lcd may resolve a symlinked temporary root (e.g. /var on macOS).
+  call assert_equal(getcwd() .. '/' .. s:path .. ':2:1', s:previous[0])
   call assert_equal('**Hint**', s:previous[2])
 
   " Bad positions, stale or unloaded targets must leave the last copy intact.
